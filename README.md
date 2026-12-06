@@ -55,6 +55,7 @@ python security/test_crypto.py
 python testcont/test_rbac.py
 python testcont/test_all_mitigations.py
 python testcont/test_predeploy_features.py
+python testcont/test_adversarial_suite.py
 ```
 
 ### 2. Reproduce Cryptographic Benchmarks

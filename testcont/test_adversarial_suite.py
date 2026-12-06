@@ -205,8 +205,8 @@ def run_adversarial_suite():
         def a11():
             # Verify malformed/tampered TSA token against original digest fails cleanly
             fake_tst = tsa_client.base64.b64encode(b"TAMPERED_ASN1_TST_BYTES").decode("ascii")
-            ok = tsa_client.verify_timestamp_token("a" * 64, fake_tst)
-            return not ok, "TSA_TOKEN_INVALID", "Malformed/tampered RFC 3161 TST rejected"
+            res = tsa_client.verify_timestamp_token(fake_tst, "a" * 64)
+            return not res.get("valid", False), "TSA_TOKEN_INVALID", res.get("error", "Malformed/tampered RFC 3161 TST rejected")
 
         # A12: Modify disclosure metadata / redacted_indices
         def a12():

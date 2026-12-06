@@ -370,6 +370,34 @@ We evaluated four controlled stress conditions:
     \label{fig:recomp}
 \end{figure}
 
+\subsection{Adversarial Custody-Integrity and Offline Verification Evaluation}
+To empirically evaluate DARCA's integrity defenses against representative tampering classes without overclaiming universal security, we executed a 12-case adversarial test suite (\texttt{testcont/test\_adversarial\_suite.py}, raw outputs in \texttt{adversarial\_suite\_results.json}) alongside 10 unmodified valid baseline checks (5 offline bundles via \texttt{verify\_offline.py --json} and 5 blinded-leaf Merkle redactions). As summarized in Table~\ref{tab:adversarial}, DARCA detected $12/12$ ($100.0\%$) tested attack cases with differentiated diagnostic error codes and $0/10$ ($0.0\%$) false rejections on valid packages. Note that \texttt{A09} tests key substitution against a signed bundle, whereas verification of historical epoch keys after ECS task replacement remains conditional on obtaining an independently trusted public key (Section~\ref{sec:arch}).
+
+\begin{table}[htbp]
+\centering
+\caption{Adversarial Custody-Integrity Evaluation (\texttt{A01}--\texttt{A12}; $100.0\%$ Detection Coverage, $0.0\%$ False Rejection Rate on $N=10$ Valid Baselines).}
+\label{tab:adversarial}
+\scriptsize
+\begin{tabular}{@{}llllr@{}}
+\toprule
+\textbf{ID} & \textbf{Attack Scenario} & \textbf{Target Component} & \textbf{Observed Error Code} & \textbf{Time (ms)} \\
+\midrule
+A01 & Single-byte evidence modification & \texttt{verify\_offline.py} & \texttt{EVIDENCE\_DIGEST\_MISMATCH} & 145.50 \\
+A02 & Committed event field modification & \texttt{verify\_offline.py} & \texttt{RECORD\_HASH\_MISMATCH} & 167.86 \\
+A03 & Custody event deletion & \texttt{verify\_offline.py} & \texttt{CHAIN\_DISCONTINUITY} & 170.19 \\
+A04 & Custody event reordering & \texttt{verify\_offline.py} & \texttt{CHAIN\_DISCONTINUITY} & 186.72 \\
+A05 & Evidence object replacement & \texttt{verify\_offline.py} & \texttt{EVIDENCE\_DIGEST\_MISMATCH} & 157.98 \\
+A06 & Disclosed Merkle leaf modification & \texttt{zk\_redaction.py} & \texttt{MERKLE\_ROOT\_MISMATCH} & 0.14 \\
+A07 & Merkle commitment tampering & \texttt{zk\_redaction.py} & \texttt{MERKLE\_PROOF\_INVALID} & 0.08 \\
+A08 & Checkpoint hybrid signature flip & \texttt{checkpoint\_engine.py} & \texttt{CHECKPOINT\_SIGNATURE\_INVALID} & 28.89 \\
+A09 & Public key substitution in bundle & \texttt{verify\_offline.py} & \texttt{SIGNATURE\_INVALID} & 230.92 \\
+A10 & Checkpoint rollback presentation & \texttt{checkpoint\_engine.py} & \texttt{CHECKPOINT\_ROLLBACK\_DETECTED} & 24.61 \\
+A11 & Malformed RFC 3161 TST bytes & \texttt{tsa\_client.py} & \texttt{TSA\_TOKEN\_INVALID} & 0.21 \\
+A12 & Disclosure metadata tampering & \texttt{zk\_redaction.py} & \texttt{DISCLOSURE\_METADATA\_MISMATCH} & 0.10 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
 \subsection{Qualitative System Capability Comparison}
 Table~\ref{tab:sota} provides a qualitative capability comparison against representative custody ledgers and image-forensic tools (``Not reported'' denotes capabilities outside the cited paper's scope; DARCA's image-forensic component is designed as an integrated custody-intake triage mechanism rather than a competing standalone image-forgery detector, and no direct head-to-head comparison with specialized detectors is claimed).
 
@@ -427,7 +455,7 @@ We presented DARCA, a cloud-native digital evidence custody architecture combini
 The authors declare that they have no known competing financial interests or personal relationships that could have appeared to influence the work reported in this paper.
 
 \section*{Data Availability}
-Public datasets (CASIA v1.0/v2.0, Columbia Uncompressed, SQuAD 2.0, BOSSbase 1.01) are available from their respective archives. All DARCA source code, evaluation scripts, model training configurations (\texttt{docs/model\_training\_config.md}), cryptographic test vectors, raw paired signing trials (\texttt{paired\_signing\_raw\_trials.json}), offline verifier (\texttt{verify\_offline.py}), and prediction JSON outputs (\texttt{table1\_clean\_results.json}, \texttt{canonical\_table3\_fig6.json}, \texttt{phase4\_stress\_results.json}, \texttt{phase5\_phase6\_results.json}) with reproduction instructions are publicly available at \url{https://github.com/nihan-98716/DARCA}.
+Public datasets (CASIA v1.0/v2.0, Columbia Uncompressed, SQuAD 2.0, BOSSbase 1.01) are available from their respective archives. All DARCA source code, evaluation scripts, model training configurations (\texttt{docs/model\_training\_config.md}), cryptographic test vectors, raw paired signing trials (\texttt{paired\_signing\_raw\_trials.json}), adversarial integrity results (\texttt{adversarial\_suite\_results.json}), offline verifier (\texttt{verify\_offline.py}), and prediction JSON outputs (\texttt{table1\_clean\_results.json}, \texttt{canonical\_table3\_fig6.json}, \texttt{phase4\_stress\_results.json}, \texttt{phase5\_phase6\_results.json}) with reproduction instructions are publicly available at \url{https://github.com/nihan-98716/DARCA}.
 
 \section*{Declaration of Generative AI and AI-Assisted Technologies}
 During the preparation of this work, the authors used AI-assisted coding and editorial tools to format LaTeX tables and refine manuscript prose. After using these tools, the authors reviewed and edited the content as needed and take full responsibility for the content of the published article.

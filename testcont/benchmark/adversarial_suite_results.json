@@ -1,0 +1,143 @@
+{
+  "total_attacks": 12,
+  "detected_count": 12,
+  "missed_count": 0,
+  "detection_coverage_pct": 100.0,
+  "valid_baseline_checks": 10,
+  "false_rejections": 0,
+  "false_rejection_rate_pct": 0.0,
+  "cases": [
+    {
+      "test_id": "A01",
+      "attack": "single_byte_evidence_modification",
+      "target": "evidence_payload",
+      "expected_outcome": "REJECT",
+      "observed_outcome": "REJECT",
+      "detected": true,
+      "error_code": "EVIDENCE_DIGEST_MISMATCH",
+      "detection_time_ms": 145.504,
+      "detail": "Genesis evidence hash mismatch: 7b7695f716007146f504b8023de73561660129deb2ce3af89785f64712dad81e != 894f65434d5c1f418663b2cd2c18aa456d9cbed4ebd5b138aefc7b6a29991293"
+    },
+    {
+      "test_id": "A02",
+      "attack": "committed_event_field_modification",
+      "target": "custody_record",
+      "expected_outcome": "REJECT",
+      "observed_outcome": "REJECT",
+      "detected": true,
+      "error_code": "RECORD_HASH_MISMATCH",
+      "detection_time_ms": 167.863,
+      "detail": "Hop 1: canonical record_hash mismatch"
+    },
+    {
+      "test_id": "A03",
+      "attack": "custody_event_deletion",
+      "target": "hash_chain",
+      "expected_outcome": "REJECT",
+      "observed_outcome": "REJECT",
+      "detected": true,
+      "error_code": "CHAIN_DISCONTINUITY",
+      "detection_time_ms": 170.186,
+      "detail": "Hop 1: prev_record_hash mismatch"
+    },
+    {
+      "test_id": "A04",
+      "attack": "custody_event_reordering",
+      "target": "hash_chain",
+      "expected_outcome": "REJECT",
+      "observed_outcome": "REJECT",
+      "detected": true,
+      "error_code": "CHAIN_DISCONTINUITY",
+      "detection_time_ms": 186.722,
+      "detail": "Hop 1: prev_record_hash mismatch"
+    },
+    {
+      "test_id": "A05",
+      "attack": "evidence_object_replacement",
+      "target": "evidence_payload",
+      "expected_outcome": "REJECT",
+      "observed_outcome": "REJECT",
+      "detected": true,
+      "error_code": "EVIDENCE_DIGEST_MISMATCH",
+      "detection_time_ms": 157.98,
+      "detail": "Genesis evidence hash mismatch: 34c98b65344c7f1767a0aaf4a9f6677ee0457675e8491db94ec457737e260728 != 894f65434d5c1f418663b2cd2c18aa456d9cbed4ebd5b138aefc7b6a29991293"
+    },
+    {
+      "test_id": "A06",
+      "attack": "merkle_leaf_modification",
+      "target": "merkle_redaction",
+      "expected_outcome": "REJECT",
+      "observed_outcome": "REJECT",
+      "detected": true,
+      "error_code": "MERKLE_ROOT_MISMATCH",
+      "detection_time_ms": 0.136,
+      "detail": "TAMPERED"
+    },
+    {
+      "test_id": "A07",
+      "attack": "merkle_proof_tampering",
+      "target": "merkle_redaction",
+      "expected_outcome": "REJECT",
+      "observed_outcome": "REJECT",
+      "detected": true,
+      "error_code": "MERKLE_PROOF_INVALID",
+      "detection_time_ms": 0.08,
+      "detail": "TAMPERED"
+    },
+    {
+      "test_id": "A08",
+      "attack": "checkpoint_signature_tampering",
+      "target": "epoch_checkpoint",
+      "expected_outcome": "REJECT",
+      "observed_outcome": "REJECT",
+      "detected": true,
+      "error_code": "CHECKPOINT_SIGNATURE_INVALID",
+      "detection_time_ms": 28.885,
+      "detail": "Invalid checkpoint signature: "
+    },
+    {
+      "test_id": "A09",
+      "attack": "public_key_substitution",
+      "target": "offline_verifier",
+      "expected_outcome": "REJECT",
+      "observed_outcome": "REJECT",
+      "detected": true,
+      "error_code": "SIGNATURE_INVALID",
+      "detection_time_ms": 230.917,
+      "detail": "Hop 0: signature verification failed (InvalidSignature)"
+    },
+    {
+      "test_id": "A10",
+      "attack": "checkpoint_rollback_presentation",
+      "target": "epoch_checkpoint",
+      "expected_outcome": "REJECT",
+      "observed_outcome": "REJECT",
+      "detected": true,
+      "error_code": "CHECKPOINT_ROLLBACK_DETECTED",
+      "detection_time_ms": 24.61,
+      "detail": "ROLLBACK ATTACK DETECTED: Database has 2 record(s), but signed Epoch 2 checkpoint requires at least 4 record(s)."
+    },
+    {
+      "test_id": "A11",
+      "attack": "timestamp_token_tampering",
+      "target": "rfc3161_tsa",
+      "expected_outcome": "REJECT",
+      "observed_outcome": "REJECT",
+      "detected": true,
+      "error_code": "TSA_TOKEN_INVALID",
+      "detection_time_ms": 0.213,
+      "detail": "Malformed/tampered RFC 3161 TST rejected"
+    },
+    {
+      "test_id": "A12",
+      "attack": "disclosure_metadata_tampering",
+      "target": "merkle_redaction",
+      "expected_outcome": "REJECT",
+      "observed_outcome": "REJECT",
+      "detected": true,
+      "error_code": "DISCLOSURE_METADATA_MISMATCH",
+      "detection_time_ms": 0.1,
+      "detail": "TAMPERED"
+    }
+  ]
+}
