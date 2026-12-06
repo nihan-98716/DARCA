@@ -8,6 +8,39 @@
 
 ## Core Architecture
 
+```mermaid
+flowchart LR
+    subgraph Edge["1. Edge & Intake"]
+        UI["Custodian / Examiner UI<br/>(React + Vite, JWT + TOTP MFA + RBAC)"]
+        MIME["MIME Forensic Dispatcher<br/>(ELA, 2D-FFT, 8x8 DCT, ConvNeXtMaskNet, SRNetBoss)"]
+    end
+
+    subgraph Compute["2. Compute (AWS ECS Fargate)"]
+        PQC["Hybrid PQC Suite<br/>Event: Ed25519 + ML-DSA-65<br/>Epoch: P-256 / Ed25519 + ML-DSA-65"]
+        MERKLE["Merkle Selective-Disclosure Engine<br/>(64 KiB Chunks + Blinded-Leaf HMAC)"]
+        VOL["Task-Local Checkpoint Volume<br/>(/data/checkpoints — Ephemeral)<br/>ML-DSA-65 Key (AES-256-GCM + Argon2id)"]
+    end
+
+    subgraph Storage["3. Storage & Anchoring"]
+        RDS["Amazon RDS (PostgreSQL)<br/>Custody Ledger & Row HMAC"]
+        S3["Amazon S3 Object Lock<br/>COMPLIANCE Mode (365d)"]
+        KMS["AWS KMS (ECC_NIST_P256)<br/>Epoch P-256 Signing"]
+        TSA["RFC 3161 TSA (freetsa.org)<br/>Classical X.509 PKI"]
+    end
+
+    OFF["Independent Verification (Offline)<br/>verify_offline.py<br/>Signature: O(1) w.r.t. N | Hashing: O(N)"]
+
+    UI --> PQC
+    MIME --> MERKLE
+    PQC -->|ML-DSA key access| VOL
+    MERKLE <-->|Checkpoint read/write| VOL
+    PQC -->|App-mediated write| RDS
+    PQC --> S3
+    PQC --> KMS
+    PQC -.-> TSA
+    S3 -.-> OFF
+```
+
 1. **Event-Level Hybrid Post-Quantum Signatures** (`security/crypto_engine.py`)
    - Every custody event is signed sequentially with **Ed25519 (RFC 8032)** and **NIST FIPS 204 ML-DSA-65** (`cryptography >= 44.0.0`, tested on `50.0.1`).
    - Custodian private keys are protected at rest via **AES-256-GCM** envelope encryption and **Row-Level HMAC-SHA256** integrity tags bound to `user_id`.
