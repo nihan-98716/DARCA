@@ -1,0 +1,107 @@
+{
+  "casia_t50": {
+    "n": 1720,
+    "threshold": 0.5,
+    "roc_auc": 0.8579,
+    "roc_auc_ci95": [
+      0.84,
+      0.875
+    ],
+    "pr_auc": 0.9063,
+    "pr_auc_ci95": [
+      0.8923,
+      0.9187
+    ],
+    "precision": 0.9941,
+    "recall": 0.5478,
+    "fpr": 0.0037,
+    "tp": 504,
+    "fp": 3,
+    "fn": 416,
+    "tn": 797
+  },
+  "casia_t75": {
+    "n": 1720,
+    "threshold": 0.75,
+    "roc_auc": 0.8579,
+    "roc_auc_ci95": [
+      0.84,
+      0.875
+    ],
+    "pr_auc": 0.9063,
+    "pr_auc_ci95": [
+      0.8923,
+      0.9187
+    ],
+    "precision": 0.9976,
+    "recall": 0.45,
+    "fpr": 0.0013,
+    "tp": 414,
+    "fp": 1,
+    "fn": 506,
+    "tn": 799
+  },
+  "columbia_held_t50": {
+    "n": 73,
+    "threshold": 0.5,
+    "roc_auc": 1.0,
+    "roc_auc_ci95": [
+      1.0,
+      1.0
+    ],
+    "pr_auc": 1.0,
+    "pr_auc_ci95": [
+      1.0,
+      1.0
+    ],
+    "precision": 1.0,
+    "recall": 0.9722,
+    "fpr": 0.0,
+    "tp": 35,
+    "fp": 0,
+    "fn": 1,
+    "tn": 37
+  },
+  "columbia_t50": {
+    "n": 363,
+    "threshold": 0.5,
+    "roc_auc": 0.9999,
+    "roc_auc_ci95": [
+      0.9996,
+      1.0
+    ],
+    "pr_auc": 0.9999,
+    "pr_auc_ci95": [
+      0.9996,
+      1.0
+    ],
+    "precision": 1.0,
+    "recall": 0.9889,
+    "fpr": 0.0,
+    "tp": 178,
+    "fp": 0,
+    "fn": 2,
+    "tn": 183
+  },
+  "bossbase_paired_t50": {
+    "n": 800,
+    "threshold": 0.5,
+    "roc_auc": 0.966,
+    "roc_auc_ci95": [
+      0.9548,
+      0.9763
+    ],
+    "pr_auc": 0.97,
+    "pr_auc_ci95": [
+      0.9605,
+      0.9784
+    ],
+    "precision": 0.9169,
+    "recall": 0.8825,
+    "fpr": 0.08,
+    "tp": 353,
+    "fp": 32,
+    "fn": 47,
+    "tn": 368
+  }
+}

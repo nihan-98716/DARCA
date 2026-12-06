@@ -1,0 +1,1232 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc 3.14" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <meta name="author" content="Author One" />
+  <meta name="author" content="Author Two" />
+  <title>DARCA: A Post-Quantum, Hardware-WORM-Anchored Cloud Custody Architecture</title>
+  <style>
+    /* Default styles provided by pandoc.
+    ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+    */
+    span.smallcaps{font-variant: small-caps;}
+    em, em em em, em em em em em {
+      font-style: italic;
+    }
+    em em, em em em em {
+      font-style: normal;
+    }
+    div.columns{display: flex; gap: 1.5em;}
+    div.column{flex: auto;}
+    @media screen {
+    div.columns{gap: min(4vw, 1.5em);}
+    div.column{overflow-x: auto;}
+    }
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    /* CSS for citations */
+    div.csl-bib-body { }
+    div.csl-entry {
+      clear: both;
+    }
+    .hanging-indent div.csl-entry {
+      margin-left:2em;
+      text-indent:-2em;
+    }
+    div.csl-left-margin {
+      min-width:2em;
+      float:left;
+    }
+    div.csl-right-inline {
+      margin-left:2em;
+      padding-left:1em;
+    }
+    div.csl-indent {
+      margin-left: 2em;
+    }@media print {
+      html {
+        color-scheme: light only;
+      }
+      html, body, pre, code {
+        background-color: transparent;
+      }
+      body, a, a:visited, blockquote {
+        color: black;
+      }
+      pre, code {
+        padding: 0;
+      }
+      p, h2, h3 {
+        orphans: 3;
+        widows: 3;
+      }
+      h2, h3, h4 {
+        page-break-after: avoid;
+      }
+    }  </style>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/water.css@2/out/water.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">DARCA: A Post-Quantum, Hardware-WORM-Anchored Cloud
+Custody Architecture</h1>
+<p class="author">Author One</p>
+<p class="author">Author Two</p>
+<div class="abstract">
+<div class="abstract-title">Abstract</div>
+<p>Digital chain-of-custody systems face a converging crisis: classical
+asymmetric signatures (Ed25519, ECDSA) remain vulnerable to future
+quantum cryptanalysis under “harvest-now, decrypt-later” threat models,
+cloud-hosted custody ledgers are susceptible to privileged
+root-administrator tampering, and existing custody platforms treat
+evidence as opaque bitstreams incapable of detecting pre-intake
+manipulation or supporting court-ordered redaction without invalidating
+cryptographic provenance. We present <strong>DARCA</strong> (Digital
+Artifact &amp; Records Custody Architecture), a cloud-native,
+post-quantum-ready forensic custody and multi-modal tamper-detection
+framework aligned with ISO/IEC 27037:2012, Federal Rules of Evidence
+(FRE) 902(13)–(14), and <em>Daubert</em> admissibility standards. DARCA
+combines: (i) a hybrid classical/post-quantum signature suite pairing
+Ed25519 (RFC 8032) with NIST FIPS 204 ML-DSA-65; (ii) hardware-enforced
+Write-Once-Read-Many (WORM) epoch checkpoints in Amazon S3 Object Lock
+(<code>COMPLIANCE</code> mode) backed by asymmetric AWS KMS HSM signing
+and RFC 3161 external timestamping; (iii) a blinded-HMAC Merkle
+selective-disclosure redaction protocol enabling privacy-preserving
+exhibit verification; and (iv) a MIME-aware multi-modal forensic
+dispatcher integrating Error Level Analysis (ELA), 2D-FFT spectral
+energy,
+8<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>×</mi><annotation encoding="application/x-tex">\times</annotation></semantics></math>8
+DCT variance, a GPU-accelerated <code>ConvNeXtMaskNet</code> (4-view
+TTA), <code>SRNetBoss</code> steganalysis, and semantic NLP drift
+verification. Empirical evaluation through Phase 3 demonstrates
+sub-millisecond hybrid signing
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0.963</mn><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> ms</mtext></mrow></mrow><annotation encoding="application/x-tex">0.963\text{ ms}</annotation></semantics></math>),
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>O</mi><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">O(1)</annotation></semantics></math>
+epoch checkpoint verification
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2.15</mn><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> ms</mtext></mrow></mrow><annotation encoding="application/x-tex">2.15\text{ ms}</annotation></semantics></math>
+for 1,000 records),
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mn>0.8579</mn><annotation encoding="application/x-tex">0.8579</annotation></semantics></math>
+zero-shot ROC-AUC
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>99.76</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">99.76\%</annotation></semantics></math>
+precision at
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0.13</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">0.13\%</annotation></semantics></math>
+FPR,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo>=</mo><mn>0.75</mn></mrow><annotation encoding="application/x-tex">\tau=0.75</annotation></semantics></math>)
+on CASIA v1.0
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>=</mo><mn>1</mn><mo>,</mo><mn>720</mn></mrow><annotation encoding="application/x-tex">N=1,720</annotation></semantics></math>),
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mn>0.9999</mn><annotation encoding="application/x-tex">0.9999</annotation></semantics></math>
+ROC-AUC
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>100.0</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">100.0\%</annotation></semantics></math>
+precision,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0.00</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">0.00\%</annotation></semantics></math>
+FPR) on Columbia Uncompressed
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>=</mo><mn>363</mn></mrow><annotation encoding="application/x-tex">N=363</annotation></semantics></math>),
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0.00</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">0.00\%</annotation></semantics></math>
+false-positive rate under
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Q</mi><mo>=</mo><mn>75</mn></mrow><annotation encoding="application/x-tex">Q=75</annotation></semantics></math>
+JPEG recompression
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>=</mo><mn>183</mn></mrow><annotation encoding="application/x-tex">N=183</annotation></semantics></math>),
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>100.0</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">100.0\%</annotation></semantics></math>
+precision/recall on SQuAD 2.0
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>=</mo><mn>1</mn><mo>,</mo><mn>000</mn></mrow><annotation encoding="application/x-tex">N=1,000</annotation></semantics></math>),
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mn>0.9622</mn><annotation encoding="application/x-tex">0.9622</annotation></semantics></math>
+ROC-AUC
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>94.25</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">94.25\%</annotation></semantics></math>
+detection) on BOSSbase 1.01 paired adaptive steganography
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0.4</mn><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> bpp</mtext></mrow></mrow><annotation encoding="application/x-tex">0.4\text{ bpp}</annotation></semantics></math>).
+Phases 4–9 (multi-quality stress sweeps,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mn>10</mn><mn>4</mn></msup><annotation encoding="application/x-tex">10^4</annotation></semantics></math>-hop
+scalability, cloud latency profiling, hardening, RBAC, and live AWS
+audit) are marked with explicit placeholders pending execution.</p>
+</div>
+</header>
+<div class="frontmatter">
+<div class="graphicalabstract">
+<p><img src="figures/fig1_architecture.png" style="width:95.0%"
+alt="image" /></p>
+</div>
+<div class="highlights">
+<p>Hybrid Ed25519 + NIST FIPS 204 ML-DSA-65 custody signatures
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0.963</mn><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> ms</mtext></mrow></mrow><annotation encoding="application/x-tex">0.963\text{ ms}</annotation></semantics></math>/sign)
+eliminate single-point quantum and classical breaks.</p>
+<p>Blinded-HMAC Merkle selective-disclosure redaction proves unredacted
+exhibit integrity without exposing sealed PII.</p>
+<p>Cloud-native hardware WORM checkpoints (S3 Object Lock
+<code>COMPLIANCE</code> + AWS KMS P-256 + RFC 3161 TSA) neutralize
+privileged insider threats.</p>
+<p>Zero-shot <code>ConvNeXtMaskNet</code> achieves
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mn>0.8579</mn><annotation encoding="application/x-tex">0.8579</annotation></semantics></math>
+ROC-AUC
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>99.76</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">99.76\%</annotation></semantics></math>
+precision,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0.13</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">0.13\%</annotation></semantics></math>
+FPR) on CASIA v1.0 and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mn>0.9999</mn><annotation encoding="application/x-tex">0.9999</annotation></semantics></math>
+ROC-AUC on Columbia.</p>
+<p><code>SRNetBoss</code> detects adaptive
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0.4</mn><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> bpp</mtext></mrow></mrow><annotation encoding="application/x-tex">0.4\text{ bpp}</annotation></semantics></math>
+BOSSbase steganography at
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mn>0.9622</mn><annotation encoding="application/x-tex">0.9622</annotation></semantics></math>
+ROC-AUC
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>94.25</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">94.25\%</annotation></semantics></math>
+detection) alongside
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>100.0</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">100.0\%</annotation></semantics></math>
+SQuAD 2.0 semantic fidelity.</p>
+</div>
+<div class="keyword">
+<p>Digital Forensics ,Chain of Custody ,Post-Quantum Cryptography
+,ML-DSA-65 ,Selective-Disclosure Redaction ,Image Forgery Localization
+,Steganalysis ,ISO/IEC 27037</p>
+</div>
+</div>
+<h1 id="sec:intro">Introduction</h1>
+<p>Maintaining an unbroken, independently verifiable chain of custody is
+the foundational requirement of digital forensic admissibility under
+ISO/IEC 27037:2012 <span class="citation"
+data-cites="iso27037">(Information Technology — Security Techniques —
+Guidelines for Identification, Collection, Acquisition and Preservation
+of Digital Evidence 2012)</span> and United States Federal Rules of
+Evidence (FRE) Rules 902(13) and 902(14) <span class="citation"
+data-cites="fre902">(United States Congress 2017)</span>. Modern
+investigations routinely span multi-jurisdictional cloud storage,
+automated acquisition pipelines, and third-party forensic laboratories.
+Yet contemporary custody architectures suffer from four structural
+vulnerabilities that undermine courtroom defensibility:</p>
+<ol>
+<li><p><strong>Quantum Cryptanalytic Horizon:</strong> Long-lived
+evidentiary artifacts (e.g., appellate records, cold-case evidence,
+statutory 7–30 year retention archives) signed solely with Ed25519 or
+ECDSA face retroactive forgery once fault-tolerant quantum computers
+execute Shor’s algorithm <span class="citation"
+data-cites="shor1997">(Shor 1997)</span>.</p></li>
+<li><p><strong>Privileged Insider &amp; Cloud Root Mutability:</strong>
+Conventional relational custody databases allow a compromised cloud root
+administrator or DBA to rewrite historical custody logs and re-compute
+hash chains silently. Blockchain-based proposals <span class="citation"
+data-cites="bonomi2020bcoc lone2019forensicchain">(Bonomi et al. 2020;
+Lone and Mir 2019)</span> mitigate central mutability at the cost of
+public metadata exposure, gas volatility, or
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>O</mi><mo stretchy="false" form="prefix">(</mo><mi>N</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">O(N)</annotation></semantics></math>
+verification overhead.</p></li>
+<li><p><strong>Opaque Bitstream Blindness:</strong> Hash-only custody
+ledgers certify that an artifact did not change <em>after</em> intake,
+but cannot detect whether a digital photograph, PDF, or text record was
+already spliced, steganographically poisoned, or semantically altered
+<em>prior</em> to acquisition.</p></li>
+<li><p><strong>All-or-Nothing Disclosure Dilemma:</strong> Court-ordered
+redaction of victim personally identifiable information (PII) or
+classified lines changes the underlying bitstream, breaking top-level
+SHA-256 hashes and forcing courts to choose between privacy compliance
+and cryptographic verifiability.</p></li>
+</ol>
+<p>To resolve these four gaps simultaneously, we design, implement, and
+empirically validate <strong>DARCA</strong> (<em>Digital Artifact &amp;
+Records Custody Architecture</em>). Specifically, this paper makes the
+following contributions:</p>
+<ul>
+<li><p><strong>Hybrid Post-Quantum &amp; Hardware-WORM
+Provenance:</strong> We integrate dual Ed25519 + NIST FIPS 204
+ML-DSA-65 <span class="citation" data-cites="nistfips204">(National
+Institute of Standards and Technology 2024)</span> signatures with
+detached epoch checkpoints anchored in Amazon S3 Object Lock
+(<code>COMPLIANCE</code> mode), AWS KMS hardware HSM signing
+(<code>ECC_NIST_P256</code>), and RFC 3161 public Time-Stamping
+Authorities (TSAs) <span class="citation" data-cites="rfc3161">(Adams et
+al. 2001)</span>, neutralizing both external quantum adversaries and
+cloud root insiders.</p></li>
+<li><p><strong>Blinded-HMAC Merkle Selective Disclosure:</strong> We
+formalize a canonical line-level Merkle tree <span class="citation"
+data-cites="merkle1987">(Merkle 1988)</span> redaction protocol using
+256-bit salted HMAC commitments that allows an independent auditor to
+verify unredacted exhibit lines against the genesis signed root without
+learning redacted content.</p></li>
+<li><p><strong>Multi-Modal Forensic Dispatcher:</strong> Upon magic-byte
+MIME sniffing, DARCA routes JPEGs, lossless images, PDFs, and structured
+text through specialized signal and deep learning pipelines—including
+Error Level Analysis (ELA) <span class="citation"
+data-cites="krawetz2007ela">(Krawetz 2007)</span>, 2D-FFT,
+8<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>×</mi><annotation encoding="application/x-tex">\times</annotation></semantics></math>8
+DCT, 4-view TTA <code>ConvNeXtMaskNet</code>, <code>SRNetBoss</code>
+steganalysis <span class="citation"
+data-cites="boroumand2019srnet">(Boroumand et al. 2019)</span>, and NLP
+semantic drift—achieving courtroom-grade precision
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>≥</mo><mn>99.76</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">\ge 99.76\%</annotation></semantics></math>)
+at ultra-low false positive rates
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>≤</mo><mn>0.13</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">\le 0.13\%</annotation></semantics></math>).</p></li>
+<li><p><strong>Reproducible Benchmarks (Phases 1–3 Complete):</strong>
+We report verified cryptographic micro-benchmarks and cross-corpus
+forensic evaluations across CASIA v1.0, Columbia Uncompressed, SQuAD
+2.0, and BOSSbase 1.01, while reserving Phases 4–9 as explicit
+placeholders for subsequent cloud stress and live-health
+completion.</p></li>
+</ul>
+<h1 id="sec:related">Related Work</h1>
+<h2 id="digital-chain-of-custody-ledgers">Digital Chain-of-Custody
+Ledgers</h2>
+<p>Prior decentralized custody systems such as B-CoC <span
+class="citation" data-cites="bonomi2020bcoc">(Bonomi et al. 2020)</span>
+and Forensic-Chain <span class="citation"
+data-cites="lone2019forensicchain">(Lone and Mir 2019)</span> record
+custody transfers on Ethereum or Hyperledger Fabric. While providing
+tamper-evident append logs, these designs rely on classical ECDSA/EdDSA
+signatures, incur consensus latency or transaction fees, and lack native
+selective-disclosure redaction or pre-intake multimedia manipulation
+detection. DARCA instead achieves root-administrator immutability via
+cloud hardware WORM (<code>COMPLIANCE</code> Object Lock) and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>O</mi><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">O(1)</annotation></semantics></math>
+epoch verification without public-ledger gas costs.</p>
+<h2 id="post-quantum-signatures-in-forensics">Post-Quantum Signatures in
+Forensics</h2>
+<p>Following NIST’s standardization of ML-DSA (FIPS 204) <span
+class="citation" data-cites="nistfips204">(National Institute of
+Standards and Technology 2024)</span>, hybrid classical/PQC signature
+schemes have emerged as the recommended transition path to preserve
+backward compatibility while hedging against lattice cryptanalysis.
+DARCA operationalizes a dual Ed25519 + ML-DSA-65 construction with
+key-derivation protection via Argon2id <span class="citation"
+data-cites="rfc9106">(Biryukov et al. 2021)</span>.</p>
+<h2 id="image-forgery-localization-steganalysis">Image Forgery
+Localization &amp; Steganalysis</h2>
+<p>Deep learning forensics has advanced rapidly through frequency-aware
+splicing detectors such as CAT-Net <span class="citation"
+data-cites="kwon2021catnet">(Kwon et al. 2021)</span> and multi-cue
+transformer/noiseprint architectures such as TruFor <span
+class="citation" data-cites="guillaro2023trufor">(Guillaro et al.
+2023)</span>. In steganalysis, SRNet <span class="citation"
+data-cites="boroumand2019srnet">(Boroumand et al. 2019)</span> remains a
+foundational architecture for detecting spatial adaptive embedding
+(e.g., WOW, S-UNIWARD) on BOSSbase <span class="citation"
+data-cites="bas2011bossbase">(Bas et al. 2011)</span>. However, prior
+models are rarely integrated into an end-to-end cryptographic custody
+pipeline with courtroom operating-point calibration
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo>=</mo><mn>0.50</mn><mo>,</mo><mn>0.75</mn></mrow><annotation encoding="application/x-tex">\tau=0.50, 0.75</annotation></semantics></math>)
+and zero-FPR recompression resilience.</p>
+<h1 id="sec:threat">Threat Model &amp; Legal Admissibility
+Alignment</h1>
+<h2 id="adversarial-threat-model">Adversarial Threat Model</h2>
+<p>We consider four distinct adversary classes:</p>
+<ul>
+<li><p><strong><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi mathvariant="script">𝒜</mi><mn>1</mn></msub><annotation encoding="application/x-tex">\mathcal{A}_1</annotation></semantics></math>
+(Malicious Custodian / Insider):</strong> Attempts to backdate
+timestamps, alter custody transfer metadata, or replace stored evidence
+blobs post-intake. Mitigated by append-only PostgreSQL triggers, S3
+<code>COMPLIANCE</code> Object Lock, and asymmetric KMS/TSA
+anchoring.</p></li>
+<li><p><strong><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi mathvariant="script">𝒜</mi><mn>2</mn></msub><annotation encoding="application/x-tex">\mathcal{A}_2</annotation></semantics></math>
+(Compromised Cloud Root Administrator):</strong> Possesses full IAM/DB
+privileges and attempts to delete WORM checkpoints or rewrite the
+ledger. Even AWS account root credentials cannot shorten or delete
+objects under S3 Object Lock <code>COMPLIANCE</code> mode prior to
+retention expiry, and RFC 3161 external timestamps prevent silent
+history rewriting.</p></li>
+<li><p><strong><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi mathvariant="script">𝒜</mi><mn>3</mn></msub><annotation encoding="application/x-tex">\mathcal{A}_3</annotation></semantics></math>
+(Pre-Intake Evidence Forger):</strong> Submits spliced images,
+steganographically hidden payloads, or semantically altered documents
+prior to initial hashing. Mitigated by DARCA’s multi-modal forensic
+dispatcher.</p></li>
+<li><p><strong><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi mathvariant="script">𝒜</mi><mn>4</mn></msub><annotation encoding="application/x-tex">\mathcal{A}_4</annotation></semantics></math>
+(Future Quantum Adversary):</strong> Records classical signatures today
+to forge provenance once Shor’s algorithm becomes practical. Mitigated
+by mandatory dual Ed25519 + ML-DSA-65 signatures.</p></li>
+</ul>
+<h2 id="alignment-with-isoiec-27037-fre-9021314-and-daubert">Alignment
+with ISO/IEC 27037, FRE 902(13)–(14), and Daubert</h2>
+<p>DARCA directly satisfies ISO/IEC 27037:2012 <span class="citation"
+data-cites="iso27037">(Information Technology — Security Techniques —
+Guidelines for Identification, Collection, Acquisition and Preservation
+of Digital Evidence 2012)</span> acquisition and preservation controls
+by recording examiner badge identifiers, write-blocker serial numbers,
+physical locker IDs, and SHA-256 bitstreams at intake. Under FRE
+902(13)–(14) <span class="citation" data-cites="fre902">(United States
+Congress 2017)</span>, self-authentication of certified electronic
+records requires reproducible cryptographic verification; DARCA’s
+standalone offline ZIP bundle enables an air-gapped opposing expert to
+verify every signature and Merkle proof independently. Finally, under
+<em>Daubert</em> <span class="citation"
+data-cites="daubert1993">(Supreme Court of the United States
+1993)</span>, DARCA’s forensic models satisfy known error-rate
+disclosure by reporting calibrated ROC-AUC, PR-AUC, EER, and false
+positive rates on peer-reviewed public benchmarks.</p>
+<h1 id="sec:architecture">Proposed Architecture &amp; Cryptographic
+Protocols</h1>
+<h2 id="end-to-end-cloud-native-hardware-worm-pipeline">End-to-End
+Cloud-Native &amp; Hardware WORM Pipeline</h2>
+<p>Figure <a href="#fig:arch" data-reference-type="ref"
+data-reference="fig:arch">1</a> illustrates DARCA’s three-tier
+cloud-native architecture deployed on AWS. Incoming requests traverse
+CloudFront (HTTPS/TLS 1.3), AWS WAFv2 rate limiting, and an Application
+Load Balancer (ALB) into an ECS Fargate Python 3.12 compute tier.
+Custody metadata is persisted in Multi-AZ Amazon RDS PostgreSQL 16.11,
+while evidence payloads upload directly to SSE-KMS encrypted Amazon S3
+via SigV4 presigned POST policies enforcing
+<code>x-amz-checksum-sha256</code>.</p>
+<figure id="fig:arch" data-latex-placement="htbp">
+<img src="figures/fig1_architecture.png" style="width:98.0%" />
+<figcaption>End-to-end DARCA cloud-native custody architecture and
+hardware-enforced WORM provenance pipeline.</figcaption>
+</figure>
+<h2 id="hybrid-post-quantum-provenance-epoch-checkpointing">Hybrid
+Post-Quantum Provenance &amp; Epoch Checkpointing</h2>
+<p>Every custody event
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mi>k</mi></msub><annotation encoding="application/x-tex">e_k</annotation></semantics></math>
+serializes a canonical JSON payload containing the evidence SHA-256
+digest, previous event hash
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>H</mi><mo stretchy="false" form="prefix">(</mo><msub><mi>e</mi><mrow><mi>k</mi><mo>−</mo><mn>1</mn></mrow></msub><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">H(e_{k-1})</annotation></semantics></math>,
+UTC timestamp, and actor identity. The system signs
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>H</mi><mo stretchy="false" form="prefix">(</mo><msub><mi>e</mi><mi>k</mi></msub><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">H(e_k)</annotation></semantics></math>
+using both Ed25519
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>σ</mi><mtext mathvariant="normal">ed</mtext></msub><annotation encoding="application/x-tex">\sigma_{\text{ed}}</annotation></semantics></math>)
+and ML-DSA-65
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>σ</mi><mtext mathvariant="normal">pq</mtext></msub><annotation encoding="application/x-tex">\sigma_{\text{pq}}</annotation></semantics></math>):
+<math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi mathvariant="normal">Σ</mi><mi>k</mi></msub><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mtext mathvariant="normal">Sign</mtext><mtext mathvariant="normal">Ed25519</mtext></msub><mo stretchy="false" form="prefix">(</mo><msub><mtext mathvariant="normal">sk</mtext><mtext mathvariant="normal">ed</mtext></msub><mo>,</mo><mi>H</mi><mo stretchy="false" form="prefix">(</mo><msub><mi>e</mi><mi>k</mi></msub><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="postfix">)</mo><mo>,</mo><mspace width="0.278em"></mspace><msub><mtext mathvariant="normal">Sign</mtext><mtext mathvariant="normal">ML-DSA-65</mtext></msub><mo stretchy="false" form="prefix">(</mo><msub><mtext mathvariant="normal">sk</mtext><mtext mathvariant="normal">pq</mtext></msub><mo>,</mo><mi>H</mi><mo stretchy="false" form="prefix">(</mo><msub><mi>e</mi><mi>k</mi></msub><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="postfix">)</mo><mo stretchy="true" form="postfix">)</mo></mrow><mi>.</mi></mrow><annotation encoding="application/x-tex">\begin{equation}
+    \Sigma_k = \left( \text{Sign}_{\text{Ed25519}}(\text{sk}_{\text{ed}}, H(e_k)), \; \text{Sign}_{\text{ML-DSA-65}}(\text{sk}_{\text{pq}}, H(e_k)) \right).
+\end{equation}</annotation></semantics></math> Verification succeeds if
+and only if <em>both</em>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>σ</mi><mtext mathvariant="normal">ed</mtext></msub><annotation encoding="application/x-tex">\sigma_{\text{ed}}</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>σ</mi><mtext mathvariant="normal">pq</mtext></msub><annotation encoding="application/x-tex">\sigma_{\text{pq}}</annotation></semantics></math>
+validate. To bound verification latency to
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>O</mi><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">O(1)</annotation></semantics></math>
+regardless of chain length, DARCA periodically aggregates
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>M</mi><annotation encoding="application/x-tex">M</annotation></semantics></math>
+custody records into a Merkle root
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>t</mi></msub><annotation encoding="application/x-tex">R_t</annotation></semantics></math>,
+signs
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>t</mi></msub><annotation encoding="application/x-tex">R_t</annotation></semantics></math>
+via AWS KMS hardware HSM (<code>ECC_NIST_P256</code>), obtains an RFC
+3161 TSA token, and commits the epoch bundle to an S3 Object Lock bucket
+in <code>COMPLIANCE</code> mode (365-day retention).</p>
+<h2 id="merkle-selective-disclosure-redaction-protocol">Merkle
+Selective-Disclosure Redaction Protocol</h2>
+<p>Let a canonical text or log exhibit consist of ordered lines
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><msub><mi>m</mi><mn>1</mn></msub><mo>,</mo><msub><mi>m</mi><mn>2</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>m</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(m_1, m_2, \dots, m_n)</annotation></semantics></math>.
+At intake, DARCA constructs a binary Merkle tree with leaf hashes
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>h</mi><mi>i</mi></msub><mo>=</mo><mtext mathvariant="normal">SHA256</mtext><mo stretchy="false" form="prefix">(</mo><mi>i</mi><mo>∥</mo><msub><mi>m</mi><mi>i</mi></msub><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">h_i = \text{SHA256}(i \parallel m_i)</annotation></semantics></math>
+and signs the genesis root
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>R</mi><annotation encoding="application/x-tex">R</annotation></semantics></math>
+with
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi mathvariant="normal">Σ</mi><mtext mathvariant="normal">genesis</mtext></msub><annotation encoding="application/x-tex">\Sigma_{\text{genesis}}</annotation></semantics></math>.
+When a court orders redaction of line indices
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>J</mi><mo>⊂</mo><mo stretchy="false" form="prefix">{</mo><mn>1</mn><mo>,</mo><mi>…</mi><mo>,</mo><mi>n</mi><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">J \subset \{1,\dots,n\}</annotation></semantics></math>,
+each redacted line
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>m</mi><mi>j</mi></msub><annotation encoding="application/x-tex">m_j</annotation></semantics></math>
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>j</mi><mo>∈</mo><mi>J</mi></mrow><annotation encoding="application/x-tex">j \in J</annotation></semantics></math>)
+is replaced with a blinded commitment using a fresh 256-bit
+cryptographic salt
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>s</mi><mi>j</mi></msub><mo>←</mo><mo stretchy="false" form="prefix">{</mo><mn>0</mn><mo>,</mo><mn>1</mn><msup><mo stretchy="false" form="postfix">}</mo><mn>256</mn></msup></mrow><annotation encoding="application/x-tex">s_j \leftarrow \{0,1\}^{256}</annotation></semantics></math>:
+<math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mi>j</mi></msub><mo>=</mo><msub><mtext mathvariant="normal">HMAC-SHA256</mtext><msub><mi>s</mi><mi>j</mi></msub></msub><mspace width="-0.167em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="normal">SHA256</mtext><mo stretchy="false" form="prefix">(</mo><msub><mi>m</mi><mi>j</mi></msub><mo stretchy="false" form="postfix">)</mo><mo stretchy="true" form="postfix">)</mo></mrow><mi>.</mi></mrow><annotation encoding="application/x-tex">\begin{equation}
+    C_j = \text{HMAC-SHA256}_{s_j}\!\left(\text{SHA256}(m_j)\right).
+\end{equation}</annotation></semantics></math> As shown in Figure <a
+href="#fig:merkle" data-reference-type="ref"
+data-reference="fig:merkle">2</a>, the redacted exhibit discloses all
+unredacted lines
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">{</mo><msub><mi>m</mi><mi>i</mi></msub><msub><mo stretchy="false" form="postfix">}</mo><mrow><mi>i</mi><mo>∉</mo><mi>J</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\{m_i\}_{i \notin J}</annotation></semantics></math>,
+the blinded commitments
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">{</mo><msub><mi>C</mi><mi>j</mi></msub><msub><mo stretchy="false" form="postfix">}</mo><mrow><mi>j</mi><mo>∈</mo><mi>J</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\{C_j\}_{j \in J}</annotation></semantics></math>,
+and the minimal sibling proof path
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi mathvariant="bold-italic">𝝅</mi><annotation encoding="application/x-tex">\mathbf{\pi}</annotation></semantics></math>.
+An independent auditor recomputes
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">{</mo><msub><mi>h</mi><mi>i</mi></msub><msub><mo stretchy="false" form="postfix">}</mo><mrow><mi>i</mi><mo>∉</mo><mi>J</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\{h_i\}_{i \notin J}</annotation></semantics></math>,
+combines them with
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">{</mo><msub><mi>C</mi><mi>j</mi></msub><msub><mo stretchy="false" form="postfix">}</mo><mrow><mi>j</mi><mo>∈</mo><mi>J</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\{C_j\}_{j \in J}</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi mathvariant="bold-italic">𝝅</mi><annotation encoding="application/x-tex">\mathbf{\pi}</annotation></semantics></math>,
+and verifies
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>R</mi><annotation encoding="application/x-tex">R</annotation></semantics></math>
+against
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi mathvariant="normal">Σ</mi><mtext mathvariant="normal">genesis</mtext></msub><annotation encoding="application/x-tex">\Sigma_{\text{genesis}}</annotation></semantics></math>
+without learning any redacted content
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>m</mi><mi>j</mi></msub><annotation encoding="application/x-tex">m_j</annotation></semantics></math>.</p>
+<figure id="fig:merkle" data-latex-placement="htbp">
+<img src="figures/fig2_merkle_redaction.png" style="width:98.0%" />
+<figcaption>Merkle selective-disclosure redaction and blinded-HMAC
+commitment protocol.</figcaption>
+</figure>
+<h2 id="multi-modal-forensic-dispatcher">Multi-Modal Forensic
+Dispatcher</h2>
+<p>Rather than trusting mutable file extensions, DARCA inspects magic
+bytes at intake (Figure <a href="#fig:dispatcher"
+data-reference-type="ref" data-reference="fig:dispatcher">3</a>) and
+dispatches artifacts to format-specific analyzers:</p>
+<ul>
+<li><p><strong>JPEG / JPG:</strong> Computes Error Level Analysis (ELA
+at
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Q</mi><mo>=</mo><mn>90</mn></mrow><annotation encoding="application/x-tex">Q=90</annotation></semantics></math>),
+2D-FFT radial spectral energy,
+8<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>×</mi><annotation encoding="application/x-tex">\times</annotation></semantics></math>8
+block DCT coefficient variance, and GPU-accelerated
+<code>ConvNeXtMaskNet</code> inference with 4-view Test-Time
+Augmentation (TTA,
+Top-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>K</mi><mo>=</mo><mn>300</mn></mrow><annotation encoding="application/x-tex">K=300</annotation></semantics></math>
+spatial pooling).</p></li>
+<li><p><strong>PNG / TIFF / PGM:</strong> Validates structural chunk
+CRCs, extracts LSB bitplane Shannon entropy and spatial autocorrelation,
+and executes 4-view
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>D</mi><mn>4</mn></msub><annotation encoding="application/x-tex">D_4</annotation></semantics></math>-TTA
+<code>SRNetBoss</code> steganalysis (with a 504-dimensional SPAM+RS+PoV
+CPU fallback).</p></li>
+<li><p><strong>PDF:</strong> Audits incremental cross-reference
+(<code>xref</code>) tables, embedded font streams, and digital signature
+trailers.</p></li>
+<li><p><strong>Plaintext / JSON:</strong> Evaluates line-level Merkle
+commitments alongside NLP semantic fault detection (Levenshtein
+distance, numeric/NER entity shifts, polarity inversion, and cosine
+semantic drift).</p></li>
+</ul>
+<figure id="fig:dispatcher" data-latex-placement="htbp">
+<img src="figures/fig3_forensic_dispatcher.png" style="width:98.0%" />
+<figcaption>Format-aware multi-modal MIME forensic dispatcher decision
+flow.</figcaption>
+</figure>
+<h1 id="sec:implementation">Implementation &amp; Probabilistic
+Calibration</h1>
+<h2 id="system-stack-key-derivation">System Stack &amp; Key
+Derivation</h2>
+<p>DARCA’s backend is implemented in Python 3.12 (Flask/Gunicorn) on AWS
+ECS Fargate, backed by Amazon RDS PostgreSQL 16.11 and PyTorch 2.6 (CUDA
+12.4) for GPU-accelerated forensic inference. Local key-encryption keys
+(KEKs) are derived via Argon2id <span class="citation"
+data-cites="rfc9106">(Biryukov et al. 2021)</span> configured with
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>65</mn><mo>,</mo><mn>536</mn><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> KiB</mtext></mrow></mrow><annotation encoding="application/x-tex">65,536\text{ KiB}</annotation></semantics></math>
+memory,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mn>3</mn><annotation encoding="application/x-tex">3</annotation></semantics></math>
+iterations, and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mn>4</mn><annotation encoding="application/x-tex">4</annotation></semantics></math>
+parallel lanes.</p>
+<h2 id="probabilistic-tamper-calibration">Probabilistic Tamper
+Calibration</h2>
+<p>For visual tampering, <code>ConvNeXtMaskNet</code> produces a spatial
+forgery probability map
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="bold-italic">𝑴</mi><mo>∈</mo><mo stretchy="false" form="prefix">[</mo><mn>0</mn><mo>,</mo><mn>1</mn><msup><mo stretchy="false" form="postfix">]</mo><mrow><mi>H</mi><mo>×</mo><mi>W</mi></mrow></msup></mrow><annotation encoding="application/x-tex">\mathbf{M} \in [0,1]^{H \times W}</annotation></semantics></math>
+averaged across 4 geometric TTA views. To preserve sensitivity to
+localized splices without diluting across large authentic backgrounds,
+DARCA applies
+Top-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>K</mi><annotation encoding="application/x-tex">K</annotation></semantics></math>
+spatial pooling
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>K</mi><mo>=</mo><mn>300</mn></mrow><annotation encoding="application/x-tex">K=300</annotation></semantics></math>
+highest-activation pixels) to yield a calibrated posterior
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mo stretchy="false" form="prefix">(</mo><mtext mathvariant="normal">Tampered</mtext><mo>∣</mo><mi mathvariant="bold-italic">𝒙</mi><mo stretchy="false" form="postfix">)</mo><mo>∈</mo><mo stretchy="false" form="prefix">[</mo><mn>0</mn><mo>,</mo><mn>1</mn><mo stretchy="false" form="postfix">]</mo></mrow><annotation encoding="application/x-tex">P(\text{Tampered} \mid \mathbf{x}) \in [0,1]</annotation></semantics></math>.
+In addition to the balanced operating threshold
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo>=</mo><mn>0.50</mn></mrow><annotation encoding="application/x-tex">\tau=0.50</annotation></semantics></math>,
+DARCA defines a high-specificity courtroom threshold
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo>=</mo><mn>0.75</mn></mrow><annotation encoding="application/x-tex">\tau=0.75</annotation></semantics></math>
+to suppress false accusations against authentic evidence.</p>
+<h1 id="sec:evaluation">Empirical Evaluation &amp; Benchmark
+Results</h1>
+<p>We report verified empirical results for **Phases 1, 2, and 3** of
+our evaluation protocol. Phases 4–9 are explicitly designated as
+placeholders pending execution.</p>
+<h2 id="phase-1-cryptographic-ledger-micro-benchmarks">Phase 1:
+Cryptographic &amp; Ledger Micro-Benchmarks</h2>
+<p>Table <a href="#tab:crypto" data-reference-type="ref"
+data-reference="tab:crypto">1</a> summarizes measured key generation,
+signing, artifact size, and multi-hop chain verification latencies from
+<code>crypto_overhead_results.json</code>.</p>
+<table id="tab:crypto">
+<caption>Phase 1 Cryptographic Micro-Benchmarks (Observed Hardware
+Measurements).</caption>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>Suite / Operation</strong></td>
+<td style="text-align: right;"><strong>Keygen</strong></td>
+<td style="text-align: right;"><strong>Sign</strong></td>
+<td style="text-align: right;"><strong>PubKey</strong></td>
+<td style="text-align: right;"><strong>Sig Size</strong></td>
+<td style="text-align: right;"><strong>10 Hops</strong></td>
+<td style="text-align: right;"><strong>100 Hops</strong></td>
+<td style="text-align: right;"><strong>1,000 Hops</strong></td>
+</tr>
+<tr>
+<td style="text-align: left;"></td>
+<td style="text-align: right;">(ms)</td>
+<td style="text-align: right;">(ms)</td>
+<td style="text-align: right;">(B)</td>
+<td style="text-align: right;">(B)</td>
+<td style="text-align: right;">(ms)</td>
+<td style="text-align: right;">(ms)</td>
+<td style="text-align: right;">(ms)</td>
+</tr>
+<tr>
+<td style="text-align: left;">Ed25519 (RFC 8032)</td>
+<td style="text-align: right;">12.064</td>
+<td style="text-align: right;">0.132</td>
+<td style="text-align: right;">64</td>
+<td style="text-align: right;">64</td>
+<td style="text-align: right;">2.21</td>
+<td style="text-align: right;">12.37</td>
+<td style="text-align: right;">104.77</td>
+</tr>
+<tr>
+<td style="text-align: left;">ML-DSA-65 (FIPS 204)</td>
+<td style="text-align: right;">12.052</td>
+<td style="text-align: right;">0.792</td>
+<td style="text-align: right;">3,934</td>
+<td style="text-align: right;">3,309</td>
+<td style="text-align: right;">1.84</td>
+<td style="text-align: right;">18.37</td>
+<td style="text-align: right;">184.50</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Hybrid (Ed25519 +
+ML-DSA-65)</strong></td>
+<td style="text-align: right;"><strong>0.311</strong></td>
+<td style="text-align: right;"><strong>0.963</strong></td>
+<td style="text-align: right;"><strong>4,036</strong></td>
+<td style="text-align: right;"><strong>3,373</strong></td>
+<td style="text-align: right;"><strong>2.93</strong></td>
+<td style="text-align: right;"><strong>28.80</strong></td>
+<td style="text-align: right;"><strong>295.92</strong></td>
+</tr>
+<tr>
+<td style="text-align: left;">Argon2id KEK (64 MiB,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mn>3</mn><mo>,</mo><mi>p</mi><mo>=</mo><mn>4</mn></mrow><annotation encoding="application/x-tex">t=3, p=4</annotation></semantics></math>)</td>
+<td colspan="7" style="text-align: left;">Derive KEK latency:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>100.72</mn><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> ms</mtext></mrow></mrow><annotation encoding="application/x-tex">100.72\text{ ms}</annotation></semantics></math></td>
+</tr>
+<tr>
+<td style="text-align: left;">Detached Epoch Checkpoint
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mn>10</mn><mn>3</mn></msup><annotation encoding="application/x-tex">10^3</annotation></semantics></math>
+rec)</td>
+<td colspan="7" style="text-align: left;">Create:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>34.34</mn><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> ms</mtext></mrow></mrow><annotation encoding="application/x-tex">34.34\text{ ms}</annotation></semantics></math>
+|Verify
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>O</mi><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">O(1)</annotation></semantics></math>):
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2.15</mn><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> ms</mtext></mrow></mrow><annotation encoding="application/x-tex">2.15\text{ ms}</annotation></semantics></math></td>
+</tr>
+</tbody>
+</table>
+<p>Hybrid signing requires under
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> ms</mtext></mrow></mrow><annotation encoding="application/x-tex">1\text{ ms}</annotation></semantics></math>
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0.963</mn><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> ms</mtext></mrow></mrow><annotation encoding="application/x-tex">0.963\text{ ms}</annotation></semantics></math>),
+while detached epoch checkpoint verification validates 1,000 custody
+records in
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2.15</mn><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> ms</mtext></mrow></mrow><annotation encoding="application/x-tex">2.15\text{ ms}</annotation></semantics></math>
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>O</mi><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">O(1)</annotation></semantics></math>).</p>
+<h2
+id="phase-2-calibrator-cross-validation-adversarial-robustness-suite">Phase
+2: Calibrator Cross-Validation &amp; Adversarial Robustness Suite</h2>
+<p>On the initial 5-fold synthetic calibration benchmark
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>=</mo><mn>300</mn></mrow><annotation encoding="application/x-tex">N=300</annotation></semantics></math>),
+the baseline feature calibrator achieved
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">ROC-AUC</mtext><mo>=</mo><mn>0.855</mn></mrow><annotation encoding="application/x-tex">\text{ROC-AUC}=0.855</annotation></semantics></math>
+with
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>100.0</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">100.0\%</annotation></semantics></math>
+precision
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0.0</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">0.0\%</annotation></semantics></math>
+FPR,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>50.5</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">50.5\%</annotation></semantics></math>
+recall) at
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo>=</mo><mn>0.90</mn></mrow><annotation encoding="application/x-tex">\tau=0.90</annotation></semantics></math>.
+On the Phase 2 Adversarial Robustness Suite
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>=</mo><mn>140</mn></mrow><annotation encoding="application/x-tex">N=140</annotation></semantics></math>),
+DARCA achieved
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">ROC-AUC</mtext><mo>=</mo><mn>0.999</mn></mrow><annotation encoding="application/x-tex">\text{ROC-AUC}=0.999</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">PR-AUC</mtext><mo>=</mo><mn>0.9868</mn></mrow><annotation encoding="application/x-tex">\text{PR-AUC}=0.9868</annotation></semantics></math>,
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">EER</mtext><mo>=</mo><mn>0.0146</mn></mrow><annotation encoding="application/x-tex">\text{EER}=0.0146</annotation></semantics></math>,
+attaining
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>100.0</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">100.0\%</annotation></semantics></math>
+precision and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0.0</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">0.0\%</annotation></semantics></math>
+FPR across
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo>∈</mo><mo stretchy="false" form="prefix">{</mo><mn>0.50</mn><mo>,</mo><mn>0.75</mn><mo>,</mo><mn>0.90</mn><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">\tau \in \{0.50, 0.75, 0.90\}</annotation></semantics></math>
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>F</mi><mn>1</mn></msub><mo>=</mo><mn>98.09</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">F_1=98.09\%</annotation></semantics></math>
+at
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo>=</mo><mn>0.50</mn></mrow><annotation encoding="application/x-tex">\tau=0.50</annotation></semantics></math>),
+with
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>100.0</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">100.0\%</annotation></semantics></math>
+recall on social-media recompressed splices and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>92.5</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">92.5\%</annotation></semantics></math>
+recall under AI lattice perturbation.</p>
+<h2
+id="phase-3-cross-corpus-forensic-evaluation-casia-columbia-squad-2.0-bossbase">Phase
+3: Cross-Corpus Forensic Evaluation (CASIA, Columbia, SQuAD 2.0,
+BOSSbase)</h2>
+<p>Figure <a href="#fig:quad" data-reference-type="ref"
+data-reference="fig:quad">4</a> presents a real quad-panel forensic
+localization example comparing an authentic specimen
+(<code>original.jpeg</code>) against a spliced candidate
+(<code>tamper.jpeg</code>). Both the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Q</mi><mo>=</mo><mn>90</mn></mrow><annotation encoding="application/x-tex">Q=90</annotation></semantics></math>
+ELA heatmap and the 2D-FFT log-magnitude spectrum localize the inserted
+foreground object cleanly.</p>
+<figure id="fig:quad" data-latex-placement="htbp">
+<img src="figures/fig4_quad_panel_forensics.png" style="width:95.0%" />
+<figcaption>Quad-panel visual forensic evidence and spectral
+localization on <code>testcont/original.jpeg</code>
+vs. <code>tamper.jpeg</code>.</figcaption>
+</figure>
+<p>Table <a href="#tab:phase3" data-reference-type="ref"
+data-reference="tab:phase3">2</a> and Figure <a href="#fig:roc"
+data-reference-type="ref" data-reference="fig:roc">5</a> detail our full
+Phase 3 cross-corpus benchmarks across four established public
+datasets:</p>
+<ul>
+<li><p><strong>CASIA v1.0 Zero-Shot
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>=</mo><mn>1</mn><mo>,</mo><mn>720</mn></mrow><annotation encoding="application/x-tex">N=1,720</annotation></semantics></math>) <span
+class="citation" data-cites="dong2013casia">(Dong et al.
+2013)</span>:</strong> <code>ConvNeXtMaskNet</code> (trained solely on
+CASIA v2.0,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>12</mn><mo>,</mo><mn>560</mn></mrow><annotation encoding="application/x-tex">12,560</annotation></semantics></math>
+images and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>5</mn><mo>,</mo><mn>123</mn></mrow><annotation encoding="application/x-tex">5,123</annotation></semantics></math>
+masks) achieved
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">ROC-AUC</mtext><mo>=</mo><mn>0.8579</mn></mrow><annotation encoding="application/x-tex">\text{ROC-AUC}=0.8579</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">PR-AUC</mtext><mo>=</mo><mn>0.9052</mn></mrow><annotation encoding="application/x-tex">\text{PR-AUC}=0.9052</annotation></semantics></math>,
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">EER</mtext><mo>=</mo><mn>0.2117</mn></mrow><annotation encoding="application/x-tex">\text{EER}=0.2117</annotation></semantics></math>
+zero-shot. At
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo>=</mo><mn>0.50</mn></mrow><annotation encoding="application/x-tex">\tau=0.50</annotation></semantics></math>,
+precision reached
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>99.41</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">99.41\%</annotation></semantics></math>
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0.37</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">0.37\%</annotation></semantics></math>
+FPR,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>54.78</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">54.78\%</annotation></semantics></math>
+recall,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>F</mi><mn>1</mn></msub><mo>=</mo><mn>70.64</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">F_1=70.64\%</annotation></semantics></math>);
+at
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo>=</mo><mn>0.75</mn></mrow><annotation encoding="application/x-tex">\tau=0.75</annotation></semantics></math>,
+precision reached
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>99.76</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">99.76\%</annotation></semantics></math>
+at
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0.13</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">0.13\%</annotation></semantics></math>
+FPR.</p></li>
+<li><p><strong>Columbia Uncompressed
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>=</mo><mn>363</mn></mrow><annotation encoding="application/x-tex">N=363</annotation></semantics></math>) <span
+class="citation" data-cites="hsu2006columbia">(Hsu and Chang
+2006)</span>:</strong> Zero-shot/cross-corpus evaluation achieved
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">ROC-AUC</mtext><mo>=</mo><mn>0.9999</mn></mrow><annotation encoding="application/x-tex">\text{ROC-AUC}=0.9999</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">PR-AUC</mtext><mo>=</mo><mn>0.9944</mn></mrow><annotation encoding="application/x-tex">\text{PR-AUC}=0.9944</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">EER</mtext><mo>=</mo><mn>0.0055</mn></mrow><annotation encoding="application/x-tex">\text{EER}=0.0055</annotation></semantics></math>,
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>100.0</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">100.0\%</annotation></semantics></math>
+precision
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>98.89</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">98.89\%</annotation></semantics></math>
+recall,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>F</mi><mn>1</mn></msub><mo>=</mo><mn>99.44</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">F_1=99.44\%</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0.00</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">0.00\%</annotation></semantics></math>
+FPR). On the held-out split
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>=</mo><mn>73</mn></mrow><annotation encoding="application/x-tex">N=73</annotation></semantics></math>),
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">ROC-AUC</mtext><mo>=</mo><mn>0.9985</mn></mrow><annotation encoding="application/x-tex">\text{ROC-AUC}=0.9985</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>100.0</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">100.0\%</annotation></semantics></math>
+precision, and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>97.22</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">97.22\%</annotation></semantics></math>
+recall were observed.</p></li>
+<li><p><strong>JPEG Recompression
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Q</mi><mo>=</mo><mn>75</mn></mrow><annotation encoding="application/x-tex">Q=75</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>=</mo><mn>183</mn></mrow><annotation encoding="application/x-tex">N=183</annotation></semantics></math>):</strong>
+All
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mn>183</mn><annotation encoding="application/x-tex">183</annotation></semantics></math>
+authentic Columbia TIFFs recompressed at
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Q</mi><mo>=</mo><mn>75</mn></mrow><annotation encoding="application/x-tex">Q=75</annotation></semantics></math>
+produced
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mi>/</mi><mn>183</mn></mrow><annotation encoding="application/x-tex">0/183</annotation></semantics></math>
+false positives
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0.00</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">0.00\%</annotation></semantics></math>
+FPR,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>100.0</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">100.0\%</annotation></semantics></math>
+specificity retention).</p></li>
+<li><p><strong>SQuAD 2.0 Semantic Validation
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>=</mo><mn>1</mn><mo>,</mo><mn>000</mn></mrow><annotation encoding="application/x-tex">N=1,000</annotation></semantics></math>
+pairs) <span class="citation"
+data-cites="rajpurkar2018squad2">(Rajpurkar et al.
+2018)</span>:</strong> The NLP semantic fault finder achieved
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>100.0</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">100.0\%</annotation></semantics></math>
+accuracy, precision, recall, and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>F</mi><mn>1</mn></msub><annotation encoding="application/x-tex">F_1</annotation></semantics></math>
+with
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0.00</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">0.00\%</annotation></semantics></math>
+FPR.</p></li>
+<li><p><strong>BOSSbase 1.01 Steganalysis
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0.4</mn><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> bpp</mtext></mrow></mrow><annotation encoding="application/x-tex">0.4\text{ bpp}</annotation></semantics></math>) <span
+class="citation" data-cites="bas2011bossbase">(Bas et al.
+2011)</span>:</strong> On
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>=</mo><mn>800</mn></mrow><annotation encoding="application/x-tex">N=800</annotation></semantics></math>
+unseen paired adaptive stego images, <code>SRNetBoss</code> achieved
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">ROC-AUC</mtext><mo>=</mo><mn>0.9622</mn></mrow><annotation encoding="application/x-tex">\text{ROC-AUC}=0.9622</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">PR-AUC</mtext><mo>=</mo><mn>0.9623</mn></mrow><annotation encoding="application/x-tex">\text{PR-AUC}=0.9623</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>94.25</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">94.25\%</annotation></semantics></math>
+detection rate, and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">EER</mtext><mo>=</mo><mn>0.1187</mn></mrow><annotation encoding="application/x-tex">\text{EER}=0.1187</annotation></semantics></math>.
+On the unpaired <code>italoaa</code> WOW+S-UNIWARD split
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>=</mo><mn>550</mn></mrow><annotation encoding="application/x-tex">N=550</annotation></semantics></math>
+held-out /
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>=</mo><mn>2</mn><mo>,</mo><mn>750</mn></mrow><annotation encoding="application/x-tex">N=2,750</annotation></semantics></math>
+full), it achieved
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">ROC-AUC</mtext><mo>=</mo><mn>0.7763</mn></mrow><annotation encoding="application/x-tex">\text{ROC-AUC}=0.7763</annotation></semantics></math>
+/
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mn>0.7962</mn><annotation encoding="application/x-tex">0.7962</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">PR-AUC</mtext><mo>=</mo><mn>0.8588</mn></mrow><annotation encoding="application/x-tex">\text{PR-AUC}=0.8588</annotation></semantics></math>
+/
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mn>0.8727</mn><annotation encoding="application/x-tex">0.8727</annotation></semantics></math>.</p></li>
+</ul>
+<table id="tab:phase3">
+<caption>Phase 3 Cross-Corpus Forensic Detection Results (Observed
+Verified Metrics).</caption>
+<thead>
+<tr>
+<th style="text-align: left;"><strong>Dataset / Task</strong></th>
+<th style="text-align: left;"><strong>Protocol</strong></th>
+<th style="text-align: right;"><strong>N</strong></th>
+<th style="text-align: right;"><strong>ROC-AUC</strong></th>
+<th style="text-align: right;"><strong>PR-AUC</strong></th>
+<th style="text-align: right;"><strong>Prec.</strong></th>
+<th style="text-align: right;"><strong>Rec./Det.</strong></th>
+<th style="text-align: right;"><strong>FPR</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">CASIA v1.0
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo>=</mo><mn>0.50</mn></mrow><annotation encoding="application/x-tex">\tau=0.50</annotation></semantics></math>)</td>
+<td style="text-align: left;">Zero-Shot</td>
+<td style="text-align: right;">1,720</td>
+<td style="text-align: right;">0.8579</td>
+<td style="text-align: right;">0.9052</td>
+<td style="text-align: right;">99.41%</td>
+<td style="text-align: right;">54.78%</td>
+<td style="text-align: right;">0.37%</td>
+</tr>
+<tr>
+<td style="text-align: left;">CASIA v1.0
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo>=</mo><mn>0.75</mn></mrow><annotation encoding="application/x-tex">\tau=0.75</annotation></semantics></math>)</td>
+<td style="text-align: left;">Zero-Shot</td>
+<td style="text-align: right;">1,720</td>
+<td style="text-align: right;">0.8579</td>
+<td style="text-align: right;">0.9052</td>
+<td style="text-align: right;">99.76%</td>
+<td style="text-align: right;">45.00%</td>
+<td style="text-align: right;">0.13%</td>
+</tr>
+<tr>
+<td style="text-align: left;">Columbia Uncomp.</td>
+<td style="text-align: left;">Full Corpus</td>
+<td style="text-align: right;">363</td>
+<td style="text-align: right;">0.9999</td>
+<td style="text-align: right;">0.9944</td>
+<td style="text-align: right;">100.00%</td>
+<td style="text-align: right;">98.89%</td>
+<td style="text-align: right;">0.00%</td>
+</tr>
+<tr>
+<td style="text-align: left;">Columbia Uncomp.</td>
+<td style="text-align: left;">Held-Out</td>
+<td style="text-align: right;">73</td>
+<td style="text-align: right;">0.9985</td>
+<td style="text-align: right;">0.9707</td>
+<td style="text-align: right;">100.00%</td>
+<td style="text-align: right;">97.22%</td>
+<td style="text-align: right;">0.00%</td>
+</tr>
+<tr>
+<td style="text-align: left;">Recomp.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Q</mi><mo>=</mo><mn>75</mn></mrow><annotation encoding="application/x-tex">Q=75</annotation></semantics></math></td>
+<td style="text-align: left;">Columbia Auth</td>
+<td style="text-align: right;">183</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">100.0% Spec.</td>
+<td style="text-align: right;">0.00%</td>
+</tr>
+<tr>
+<td style="text-align: left;">SQuAD 2.0</td>
+<td style="text-align: left;">Semantic Pairs</td>
+<td style="text-align: right;">1,000</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">100.00%</td>
+<td style="text-align: right;">100.00%</td>
+<td style="text-align: right;">0.00%</td>
+</tr>
+<tr>
+<td style="text-align: left;">BOSSbase 1.01</td>
+<td style="text-align: left;">Paired 0.4 bpp</td>
+<td style="text-align: right;">800</td>
+<td style="text-align: right;">0.9622</td>
+<td style="text-align: right;">0.9623</td>
+<td style="text-align: right;">81.08%</td>
+<td style="text-align: right;">94.25%</td>
+<td style="text-align: right;">22.00%</td>
+</tr>
+<tr>
+<td style="text-align: left;">BOSSbase 1.01</td>
+<td style="text-align: left;">Unpaired Held</td>
+<td style="text-align: right;">550</td>
+<td style="text-align: right;">0.7763</td>
+<td style="text-align: right;">0.8588</td>
+<td style="text-align: right;">85.32%</td>
+<td style="text-align: right;">53.14%</td>
+<td style="text-align: right;">16.00%</td>
+</tr>
+</tbody>
+</table>
+<figure id="fig:roc" data-latex-placement="htbp">
+<img src="figures/fig6_roc_pr_curves.png" style="width:98.0%" />
+<figcaption>Phase 3 empirical ROC and Precision-Recall curves across
+Columbia Uncompressed
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>=</mo><mn>363</mn></mrow><annotation encoding="application/x-tex">N=363</annotation></semantics></math>),
+BOSSbase 1.01 paired adaptive
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0.4</mn><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> bpp</mtext></mrow></mrow><annotation encoding="application/x-tex">0.4\text{ bpp}</annotation></semantics></math>
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>=</mo><mn>800</mn></mrow><annotation encoding="application/x-tex">N=800</annotation></semantics></math>),
+and CASIA v1.0 zero-shot
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>=</mo><mn>1</mn><mo>,</mo><mn>720</mn></mrow><annotation encoding="application/x-tex">N=1,720</annotation></semantics></math>).</figcaption>
+</figure>
+<h2 id="comparative-sota-baseline-analysis">Comparative SOTA Baseline
+Analysis</h2>
+<p>Table <a href="#tab:sota" data-reference-type="ref"
+data-reference="tab:sota">3</a> contrasts DARCA against representative
+blockchain custody systems and deep forensic detectors.</p>
+<table id="tab:sota">
+<caption>Qualitative and Quantitative Comparison Against
+State-of-the-Art Baselines.</caption>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>System / Method</strong></td>
+<td style="text-align: center;"><strong>PQC</strong></td>
+<td style="text-align: center;"><strong>WORM</strong></td>
+<td style="text-align: center;"><strong>Redaction</strong></td>
+<td style="text-align: center;"><strong>Multi-Modal</strong></td>
+<td style="text-align: center;"><strong>CASIA v1.0</strong></td>
+<td style="text-align: center;"><strong>Columbia</strong></td>
+</tr>
+<tr>
+<td style="text-align: left;"></td>
+<td style="text-align: center;"><strong>Hybrid</strong></td>
+<td style="text-align: center;"><strong>Root</strong></td>
+<td style="text-align: center;"><strong>Merkle</strong></td>
+<td style="text-align: center;"><strong>Forensics</strong></td>
+<td style="text-align: center;"><strong>AUC / Prec.</strong></td>
+<td style="text-align: center;"><strong>AUC / F1</strong></td>
+</tr>
+<tr>
+<td style="text-align: left;">B-CoC <span class="citation"
+data-cites="bonomi2020bcoc">(Bonomi et al. 2020)</span></td>
+<td style="text-align: center;">No</td>
+<td style="text-align: center;">Ledger</td>
+<td style="text-align: center;">No</td>
+<td style="text-align: center;">No</td>
+<td style="text-align: center;">—</td>
+<td style="text-align: center;">—</td>
+</tr>
+<tr>
+<td style="text-align: left;">Forensic-Chain <span class="citation"
+data-cites="lone2019forensicchain">(Lone and Mir 2019)</span></td>
+<td style="text-align: center;">No</td>
+<td style="text-align: center;">Ledger</td>
+<td style="text-align: center;">No</td>
+<td style="text-align: center;">No</td>
+<td style="text-align: center;">—</td>
+<td style="text-align: center;">—</td>
+</tr>
+<tr>
+<td style="text-align: left;">CAT-Net <span class="citation"
+data-cites="kwon2021catnet">(Kwon et al. 2021)</span></td>
+<td style="text-align: center;">No</td>
+<td style="text-align: center;">No</td>
+<td style="text-align: center;">No</td>
+<td style="text-align: center;">Image Only</td>
+<td style="text-align: center;">Reported</td>
+<td style="text-align: center;">Reported</td>
+</tr>
+<tr>
+<td style="text-align: left;">TruFor <span class="citation"
+data-cites="guillaro2023trufor">(Guillaro et al. 2023)</span></td>
+<td style="text-align: center;">No</td>
+<td style="text-align: center;">No</td>
+<td style="text-align: center;">No</td>
+<td style="text-align: center;">Image Only</td>
+<td style="text-align: center;">Reported</td>
+<td style="text-align: center;">Reported</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>DARCA (Proposed)</strong></td>
+<td style="text-align: center;"><strong>Yes</strong></td>
+<td style="text-align: center;"><strong>Yes</strong></td>
+<td style="text-align: center;"><strong>Yes</strong></td>
+<td style="text-align: center;"><strong>Yes</strong></td>
+<td style="text-align: center;"><strong>0.8579 / 99.76%</strong></td>
+<td style="text-align: center;"><strong>0.9999 / 99.44%</strong></td>
+</tr>
+</tbody>
+</table>
+<h2
+id="phase-4-secondary-jpeg-recompression-stress-sweep-placeholder">Phase
+4: Secondary JPEG Recompression Stress Sweep [PLACEHOLDER]</h2>
+<p><strong>[PLACEHOLDER: Phase 4 Pending]</strong> — Multi-quality
+secondary JPEG recompression sweeps across
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Q</mi><mo>∈</mo><mo stretchy="false" form="prefix">{</mo><mn>30</mn><mo>,</mo><mn>40</mn><mo>,</mo><mn>50</mn><mo>,</mo><mn>60</mn><mo>,</mo><mn>70</mn><mo>,</mo><mn>75</mn><mo>,</mo><mn>80</mn><mo>,</mo><mn>90</mn><mo>,</mo><mn>100</mn><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">Q \in \{30, 40, 50, 60, 70, 75, 80, 90, 100\}</annotation></semantics></math>
+have not yet been executed beyond the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Q</mi><mo>=</mo><mn>75</mn></mrow><annotation encoding="application/x-tex">Q=75</annotation></semantics></math>
+specificity check in Phase 3. Figure <a href="#fig:recomp"
+data-reference-type="ref" data-reference="fig:recomp">6</a> reserves
+space for the Phase 4 robustness curve.</p>
+<figure id="fig:recomp" data-latex-placement="htbp">
+<img src="figures/fig7_recompression_placeholder.png"
+style="width:82.0%" />
+<figcaption>[PLACEHOLDER: Phase 4] Adversarial robustness under
+secondary JPEG recompression
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Q</mi><mo>∈</mo><mo stretchy="false" form="prefix">[</mo><mn>30</mn><mo>,</mo><mn>100</mn><mo stretchy="false" form="postfix">]</mo></mrow><annotation encoding="application/x-tex">Q \in [30, 100]</annotation></semantics></math>).</figcaption>
+</figure>
+<h2
+id="phase-5-chain-depth-verification-scalability-n-1-to-104-placeholder">Phase
+5: Chain-Depth Verification Scalability
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">N = 1</annotation></semantics></math>
+to
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mn>10</mn><mn>4</mn></msup><annotation encoding="application/x-tex">10^4</annotation></semantics></math>)
+[PLACEHOLDER]</h2>
+<p><strong>[PLACEHOLDER: Phase 5 Pending]</strong> — While Phase 1
+measured chain verification up to
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mo>,</mo><mn>000</mn></mrow><annotation encoding="application/x-tex">1,000</annotation></semantics></math>
+hops
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>295.92</mn><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> ms</mtext></mrow></mrow><annotation encoding="application/x-tex">295.92\text{ ms}</annotation></semantics></math>
+hybrid,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2.15</mn><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> ms</mtext></mrow></mrow><annotation encoding="application/x-tex">2.15\text{ ms}</annotation></semantics></math>
+epoch checkpoint), full
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>∈</mo><mo stretchy="false" form="prefix">{</mo><mn>1</mn><mo>,</mo><mn>10</mn><mo>,</mo><mn>100</mn><mo>,</mo><mn>1000</mn><mo>,</mo><mn>10000</mn><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">N \in \{1, 10, 100, 1000, 10000\}</annotation></semantics></math>
+scalability sweeps with live KMS verification are pending (Figure <a
+href="#fig:scale" data-reference-type="ref"
+data-reference="fig:scale">7</a>).</p>
+<figure id="fig:scale" data-latex-placement="htbp">
+<img src="figures/fig5_scalability_placeholder.png"
+style="width:82.0%" />
+<figcaption>[PLACEHOLDER: Phase 5] Cryptographic verification
+scalability across chain depths
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">N = 1</annotation></semantics></math>
+to
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mn>10</mn><mn>4</mn></msup><annotation encoding="application/x-tex">10^4</annotation></semantics></math>).</figcaption>
+</figure>
+<h2
+id="phase-6-cloud-ingestion-latency-waterfall-1text-mb500text-mb-placeholder">Phase
+6: Cloud Ingestion Latency Waterfall
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> MB</mtext></mrow></mrow><annotation encoding="application/x-tex">1\text{ MB}</annotation></semantics></math>–<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>500</mn><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> MB</mtext></mrow></mrow><annotation encoding="application/x-tex">500\text{ MB}</annotation></semantics></math>)
+[PLACEHOLDER]</h2>
+<p><strong>[PLACEHOLDER: Phase 6 Pending]</strong> — End-to-end cloud
+intake profiling breaking down
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>t</mi><mtext mathvariant="normal">presign</mtext></msub><annotation encoding="application/x-tex">t_{\text{presign}}</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>t</mi><mtext mathvariant="normal">hash</mtext></msub><annotation encoding="application/x-tex">t_{\text{hash}}</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>t</mi><mtext mathvariant="normal">PQC_sign</mtext></msub><annotation encoding="application/x-tex">t_{\text{PQC\_sign}}</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>t</mi><mtext mathvariant="normal">forensic_extract</mtext></msub><annotation encoding="application/x-tex">t_{\text{forensic\_extract}}</annotation></semantics></math>,
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>t</mi><mtext mathvariant="normal">DB_commit</mtext></msub><annotation encoding="application/x-tex">t_{\text{DB\_commit}}</annotation></semantics></math>
+across
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> MB</mtext></mrow></mrow><annotation encoding="application/x-tex">1\text{ MB}</annotation></semantics></math>–<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>500</mn><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> MB</mtext></mrow></mrow><annotation encoding="application/x-tex">500\text{ MB}</annotation></semantics></math>
+payloads is pending (Figure <a href="#fig:waterfall"
+data-reference-type="ref" data-reference="fig:waterfall">8</a>).</p>
+<figure id="fig:waterfall" data-latex-placement="htbp">
+<img src="figures/fig8_latency_waterfall_placeholder.png"
+style="width:82.0%" />
+<figcaption>[PLACEHOLDER: Phase 6] End-to-end cloud ingestion latency
+waterfall breakdown
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> MB</mtext></mrow></mrow><annotation encoding="application/x-tex">1\text{ MB}</annotation></semantics></math>
+to
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>500</mn><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> MB</mtext></mrow></mrow><annotation encoding="application/x-tex">500\text{ MB}</annotation></semantics></math>).</figcaption>
+</figure>
+<h2
+id="phases-79-hardening-rbac-and-live-aws-health-audit-placeholder">Phases
+7–9: Hardening, RBAC, and Live AWS Health Audit [PLACEHOLDER]</h2>
+<p><strong>[PLACEHOLDER: Phases 7, 8, and 9 Pending]</strong> — Formal
+execution logs for the 11-subsystem functional hardening suite
+(<code>test_all_mitigations.py</code>, Phase 7), 4-persona RBAC boundary
+matrix (<code>test_rbac.py</code>, Phase 8), and live AWS Sydney
+(<code>ap-southeast-2</code>) infrastructure health audit
+(<code>test_live_aws.py</code>, Phase 9) will be populated here upon
+final verification runs.</p>
+<h1 id="sec:discussion">Discussion &amp; Courtroom Considerations</h1>
+<h2
+id="operating-point-calibration-for-judicial-admissibility">Operating-Point
+Calibration for Judicial Admissibility</h2>
+<p>A critical lesson from our Phase 3 CASIA v1.0 evaluation is the
+distinction between exploratory triage
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo>=</mo><mn>0.50</mn></mrow><annotation encoding="application/x-tex">\tau=0.50</annotation></semantics></math>)
+and courtroom-grade evidentiary flagging
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo>=</mo><mn>0.75</mn></mrow><annotation encoding="application/x-tex">\tau=0.75</annotation></semantics></math>).
+At
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo>=</mo><mn>0.75</mn></mrow><annotation encoding="application/x-tex">\tau=0.75</annotation></semantics></math>,
+DARCA sacrifices marginal recall
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>45.00</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">45.00\%</annotation></semantics></math>)
+to achieve
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>99.76</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">99.76\%</annotation></semantics></math>
+precision and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0.13</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">0.13\%</annotation></semantics></math>
+FPR, ensuring that authentic evidence is virtually never mislabeled as
+forged. Paired with
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0.00</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">0.00\%</annotation></semantics></math>
+FPR under
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Q</mi><mo>=</mo><mn>75</mn></mrow><annotation encoding="application/x-tex">Q=75</annotation></semantics></math>
+JPEG recompression, DARCA avoids the high false-alarm rates that
+undermine forensic expert testimony under <em>Daubert</em>.</p>
+<h2 id="storage-overhead-quantum-transition">Storage Overhead &amp;
+Quantum Transition</h2>
+<p>ML-DSA-65 increases per-event signature size from
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>64</mn><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> B</mtext></mrow></mrow><annotation encoding="application/x-tex">64\text{ B}</annotation></semantics></math>
+(Ed25519) to
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>3</mn><mo>,</mo><mn>373</mn><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> B</mtext></mrow></mrow><annotation encoding="application/x-tex">3,373\text{ B}</annotation></semantics></math>
+(hybrid). In cloud object and relational storage,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>3.3</mn><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> KiB</mtext></mrow></mrow><annotation encoding="application/x-tex">3.3\text{ KiB}</annotation></semantics></math>
+per custody hop is negligible relative to megabyte-scale evidentiary
+media, and detached epoch checkpointing keeps verification time constant
+at
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2.15</mn><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> ms</mtext></mrow></mrow><annotation encoding="application/x-tex">2.15\text{ ms}</annotation></semantics></math>.</p>
+<h1 id="sec:conclusion">Conclusion</h1>
+<p>We presented DARCA, an end-to-end post-quantum,
+hardware-WORM-anchored digital custody architecture integrating
+selective-disclosure Merkle redaction and multi-modal forensic tamper
+localization. Verified Phase 1–3 evaluations confirm sub-millisecond
+hybrid signing,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>O</mi><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">O(1)</annotation></semantics></math>
+checkpoint verification, and state-of-the-art precision across CASIA
+v1.0, Columbia Uncompressed, SQuAD 2.0, and BOSSbase 1.01. Completion of
+Phases 4–9 will finalize the multi-quality stress,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mn>10</mn><mn>4</mn></msup><annotation encoding="application/x-tex">10^4</annotation></semantics></math>-hop
+scalability, and live AWS health telemetry for full journal
+submission.</p>
+<h1 class="unnumbered"
+id="credit-authorship-contribution-statement">CRediT Authorship
+Contribution Statement</h1>
+<p><strong>Author One:</strong> Conceptualization, Methodology,
+Software, Validation, Writing – Original Draft. <strong>Author
+Two:</strong> Supervision, Formal Analysis, Writing – Review &amp;
+Editing.</p>
+<h1 class="unnumbered"
+id="declaration-of-competing-interest">Declaration of Competing
+Interest</h1>
+<p>The authors declare that they have no known competing financial
+interests or personal relationships that could have appeared to
+influence the work reported in this paper.</p>
+<h1 class="unnumbered" id="data-availability">Data Availability</h1>
+<p>All benchmark datasets (CASIA v1.0/v2.0, Columbia Uncompressed, SQuAD
+2.0, BOSSbase 1.01) are publicly available. Reproducible evaluation
+scripts and model checkpoints are maintained in the DARCA
+repository.</p>
+<h1 class="unnumbered"
+id="declaration-of-generative-ai-and-ai-assisted-technologies">Declaration
+of Generative AI and AI-Assisted Technologies</h1>
+<p>During the preparation of this work, the authors used AI-assisted
+coding and editorial tools to format LaTeX tables and refine manuscript
+prose. After using these tools, the authors reviewed and edited the
+content as needed and take full responsibility for the content of the
+published article.</p>
+<div id="refs" class="references csl-bib-body hanging-indent"
+role="list">
+<div id="ref-rfc3161" class="csl-entry" role="listitem">
+Adams, Carlisle, Pat Cain, Denis Pinkas, and Robert Zuccherato. 2001.
+<em>Internet x.509 Public Key Infrastructure Time-Stamp Protocol
+(<span>TSP</span>)</em>. IETF RFC 3161.
+</div>
+<div id="ref-bas2011bossbase" class="csl-entry" role="listitem">
+Bas, Patrick, Tomáš Filler, and Tomáš Pevný. 2011.
+<span>“<span>‘<span>Break Our Steganographic System</span>’</span>: The
+Ins and Outs of Organizing <span>BOSS</span>.”</span> <em>Information
+Hiding (IH 2011)</em>, Lecture notes in computer science, vol. 6958:
+59–70.
+</div>
+<div id="ref-rfc9106" class="csl-entry" role="listitem">
+Biryukov, Alex, Daniel Dinu, Dmitry Khovratovich, and Simon Josefsson.
+2021. <em>Argon2 Memory-Hard Function for Password Hashing and
+Proof-of-Work Applications</em>. IETF RFC 9106.
+</div>
+<div id="ref-bonomi2020bcoc" class="csl-entry" role="listitem">
+Bonomi, Silvia, Marco Casini, and Claudio Ciccotelli. 2020.
+<span>“<span>B-CoC</span>: A Blockchain-Based Chain of Custody for
+Evidences Management in Digital Forensics.”</span> <em>Forensic Science
+International: Digital Investigation</em> 33: 300934.
+</div>
+<div id="ref-boroumand2019srnet" class="csl-entry" role="listitem">
+Boroumand, Mehdi, Mo Chen, and Jessica Fridrich. 2019. <span>“Deep
+Residual Network for Steganalysis of Digital Images.”</span> <em>IEEE
+Transactions on Information Forensics and Security</em> 14 (5): 1181–93.
+<a
+href="https://doi.org/10.1109/TIFS.2018.2871749">https://doi.org/10.1109/TIFS.2018.2871749</a>.
+</div>
+<div id="ref-dong2013casia" class="csl-entry" role="listitem">
+Dong, Jing, Wei Wang, and Tieniu Tan. 2013. <span>“<span>CASIA</span>
+Image Tampering Detection Evaluation Database.”</span> <em>2013 IEEE
+China Summit and International Conference on Signal and Information
+Processing</em>, 422–26. <a
+href="https://doi.org/10.1109/ChinaSIP.2013.6625374">https://doi.org/10.1109/ChinaSIP.2013.6625374</a>.
+</div>
+<div id="ref-guillaro2023trufor" class="csl-entry" role="listitem">
+Guillaro, Fabrizio, Davide Cozzolino, Avneesh Sud, Nicholas Dufour, and
+Luisa Verdoliva. 2023. <span>“<span>TruFor</span>: Leveraging All-Round
+Clues for Trustworthy Image Forgery Detection and Localization.”</span>
+<em>Proceedings of the IEEE/CVF Conference on Computer Vision and
+Pattern Recognition (CVPR)</em>, 20606–15.
+</div>
+<div id="ref-hsu2006columbia" class="csl-entry" role="listitem">
+Hsu, Yu-Feng, and Shih-Fu Chang. 2006. <span>“Detecting Image Splicing
+Using Geometry Invariants and Camera Characteristics
+Consistency.”</span> <em>2006 IEEE International Conference on
+Multimedia and Expo</em>, 549–52. <a
+href="https://doi.org/10.1109/ICME.2006.262447">https://doi.org/10.1109/ICME.2006.262447</a>.
+</div>
+<div id="ref-iso27037" class="csl-entry" role="listitem">
+Information Technology — Security Techniques — Guidelines for
+Identification, Collection, Acquisition and Preservation of Digital
+Evidence, Pub. L. No. ISO/IEC 27037:2012 (2012).
+</div>
+<div id="ref-krawetz2007ela" class="csl-entry" role="listitem">
+Krawetz, Neal. 2007. <em>A Picture’s Worth... Digital Image Analysis and
+Forensics</em>. Hacker Factor Solutions.
+</div>
+<div id="ref-kwon2021catnet" class="csl-entry" role="listitem">
+Kwon, Myung-Joon, In-Jae Yu, Seung-Hun Nam, and Heung-Kyu Lee. 2021.
+<span>“<span>CAT-Net</span>: Compression Artifact Tracing Network for
+Detection and Localization of Image Splicing.”</span> <em>Proceedings of
+the IEEE/CVF Winter Conference on Applications of Computer Vision
+(WACV)</em>, 375–84.
+</div>
+<div id="ref-lone2019forensicchain" class="csl-entry" role="listitem">
+Lone, Auqib Hamid, and Roohie Naaz Mir. 2019. <span>“Forensic-Chain:
+Blockchain Based Digital Forensics Chain of Custody with
+<span>PoC</span> in Hyperledger Composer.”</span> <em>Digital
+Investigation</em> 28: 44–55.
+</div>
+<div id="ref-merkle1987" class="csl-entry" role="listitem">
+Merkle, Ralph C. 1988. <span>“A Digital Signature Based on a
+Conventional Encryption Function.”</span> <em>Advances in Cryptology —
+CRYPTO ’87</em>, Lecture notes in computer science, vol. 293: 369–78.
+</div>
+<div id="ref-nistfips204" class="csl-entry" role="listitem">
+National Institute of Standards and Technology. 2024.
+<em>Module-Lattice-Based Digital Signature Standard
+(<span>ML-DSA</span>)</em>. Federal Information Processing Standards
+Publication FIPS 204. U.S. Department of Commerce.
+</div>
+<div id="ref-rajpurkar2018squad2" class="csl-entry" role="listitem">
+Rajpurkar, Pranav, Robin Jia, and Percy Liang. 2018. <span>“Know What
+You Don’t Know: Unanswerable Questions for <span>SQuAD</span>.”</span>
+<em>Proceedings of the 56th Annual Meeting of the Association for
+Computational Linguistics (ACL)</em>, 784–89.
+</div>
+<div id="ref-shor1997" class="csl-entry" role="listitem">
+Shor, Peter W. 1997. <span>“Polynomial-Time Algorithms for Prime
+Factorization and Discrete Logarithms on a Quantum Computer.”</span>
+<em>SIAM Journal on Computing</em> 26 (5): 1484–509.
+</div>
+<div id="ref-daubert1993" class="csl-entry" role="listitem">
+Supreme Court of the United States. 1993. <span>“Daubert v. Merrell Dow
+Pharmaceuticals, Inc., 509 u.s. 579.”</span> <em>United States
+Reports</em> 509: 579.
+</div>
+<div id="ref-fre902" class="csl-entry" role="listitem">
+United States Congress. 2017. <em>Federal Rules of Evidence, Rule
+902(13) and Rule 902(14): Certified Records Generated by an Electronic
+Process or System and Certified Data Copied from an Electronic
+Device</em>. 28 U.S.C. App.
+</div>
+</div>
+</body>
+</html>

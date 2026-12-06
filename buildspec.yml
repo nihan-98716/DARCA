@@ -1,0 +1,28 @@
+version: 0.2
+
+env:
+  variables:
+    REPO_BACKEND: "055436158059.dkr.ecr.ap-southeast-2.amazonaws.com/darca-backend"
+    REPO_FRONTEND: "055436158059.dkr.ecr.ap-southeast-2.amazonaws.com/darca-frontend"
+    IMAGE_TAG: "v1"
+
+phases:
+  pre_build:
+    commands:
+      - echo Logging in to Amazon ECR...
+      - aws ecr get-login-password --region ap-southeast-2 | docker login --username AWS --password-stdin 055436158059.dkr.ecr.ap-southeast-2.amazonaws.com
+  build:
+    commands:
+      - echo Building backend image...
+      - docker build -t $REPO_BACKEND:$IMAGE_TAG -t $REPO_BACKEND:latest -f backend/Dockerfile .
+      - echo Building frontend image...
+      - docker build -t $REPO_FRONTEND:$IMAGE_TAG -t $REPO_FRONTEND:latest -f frontend-react/Dockerfile ./frontend-react
+  post_build:
+    commands:
+      - echo Pushing backend image...
+      - docker push $REPO_BACKEND:$IMAGE_TAG
+      - docker push $REPO_BACKEND:latest
+      - echo Pushing frontend image...
+      - docker push $REPO_FRONTEND:$IMAGE_TAG
+      - docker push $REPO_FRONTEND:latest
+      - echo Container images build and push complete!

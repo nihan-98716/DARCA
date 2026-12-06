@@ -1,0 +1,438 @@
+\documentclass[preprint,12pt,authoryear]{elsarticle}
+
+%% Elsevier FSI:DI Standard Packages
+\usepackage{amssymb}
+\usepackage{amsmath}
+\usepackage{amsthm}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+\usepackage{algorithm}
+\usepackage{algorithmic}
+\usepackage{subcaption}
+
+\journal{Forensic Science International: Digital Investigation}
+
+\begin{document}
+
+\begin{frontmatter}
+
+\title{DARCA: A Cloud-WORM-Anchored Digital Evidence Custody Architecture with Hybrid Post-Quantum Event and Epoch Signatures, Blinded-Leaf Merkle Redaction, and Multi-Modal Forensic Triage}
+
+\author[inst1]{M Nihan Anoop\corref{cor1}}
+\ead{nihananoop2020@gmail.com}
+\author[inst2]{Adithi Suresh}
+\ead{adithisuresh22@gmail.com}
+\author[inst1]{Sita Devi Bharatula}
+\ead{b_sitadevi@ch.amrita.edu}
+
+\cortext[cor1]{Corresponding author.}
+\affiliation[inst1]{organization={Department of Electronics and Communications Engineering, Amrita Vishwa Vidyapeetham},
+            city={Chennai},
+            state={Tamil Nadu},
+            country={India}}
+\affiliation[inst2]{organization={Department of Computer Science and Engineering, Amrita Vishwa Vidyapeetham},
+            city={Chennai},
+            state={Tamil Nadu},
+            country={India}}
+
+\begin{abstract}
+Digital chain-of-custody systems face a converging set of operational and cryptographic challenges: classical asymmetric signatures (Ed25519, ECDSA) remain vulnerable to future quantum cryptanalysis, cloud-hosted custody ledgers must resist privileged insider tampering, and existing custody platforms treat evidence as opaque bitstreams incapable of supporting privacy-preserving redaction or pre-intake anomaly triage. We present \textbf{DARCA} (Digital Artifact \& Records Custody Architecture), a cloud-native digital evidence custody and provenance architecture designed to support selected practices in ISO/IEC 27037:2012, Federal Rules of Evidence (FRE) 902(13)--(14), and FRE 702. DARCA integrates: (i) an event-level hybrid signature suite pairing Ed25519 (RFC 8032) with NIST FIPS 204 ML-DSA-65 ($0.922 \pm 0.658\text{ ms}$ per hybrid event-signing operation; median $0.701\text{ ms}$, P95 $2.301\text{ ms}$); (ii) cloud-enforced immutable epoch checkpoints in Amazon S3 Object Lock (\texttt{COMPLIANCE} mode) signed with AWS KMS \texttt{ECC\_NIST\_P256} (or local Ed25519 fallback) plus mandatory ML-DSA-65 alongside RFC 3161 external timestamps (whose PKI trust chain remains classical); (iii) a blinded-leaf Merkle selective-disclosure protocol enabling verifiable exhibit redaction without exposing sealed lines; and (iv) a MIME-aware forensic triage dispatcher combining Error Level Analysis (ELA), 2D-FFT, 8$\times$8 DCT, a dual-stream \texttt{ConvNeXtMaskNet} splicing scorer, and 8-view $D_4$-TTA \texttt{SRNetBoss} steganalysis. Warmed benchmarks show $0.151 \pm 0.077\text{ ms}$ $O(1)$ local epoch signature verification ($11.34\text{ ms}$ median $O(N)$ hash-plus-signature audit at $10,000$ hops). On CASIA v1.0 ($N=1,720$), \texttt{ConvNeXtMaskNet} achieves a zero-shot ROC-AUC of $0.8579$, with $99.76\%$ precision at a $0.13\%$ FPR ($\tau=0.75$). In a separate secondary JPEG recompression stress test ($N=200$), recall was $99.00\%$ with $0.00\%$ observed FPR for $Q \ge 60$; FPR increased to $2.00\%$, $9.00\%$, and $17.00\%$ at $Q = 50$, $40$, and $30$, respectively. Separately, \texttt{SRNetBoss} achieves a $0.9660$ ROC-AUC on custom gradient-adaptive LSB embedding over BOSSbase 1.01 cover pairs ($N=800$). Internal functional hardening, RBAC, and AWS deployment verification confirm system functionality while framing open limitations in external TSA classical PKI and automated retention-extension testing.
+\end{abstract}
+
+\begin{graphicalabstract}
+\includegraphics[width=0.95\textwidth]{figures/fig1_architecture.png}
+\end{graphicalabstract}
+
+\begin{highlights}
+\item Hybrid signatures: Ed25519+ML-DSA-65 (events); P-256/Ed25519+ML-DSA-65 (epochs).
+\item Blinded-leaf Merkle commitments verify redacted exhibits against the genesis root.
+\item S3 Object Lock \texttt{COMPLIANCE}, KMS P-256, and RFC 3161 TSA anchor epoch checkpoints.
+\item CASIA v1.0 zero-shot achieves 0.8579 ROC-AUC, with 99.76\% precision at $\tau=0.75$.
+\item 8-view D4-TTA SRNetBoss reaches 0.9660 ROC-AUC on custom gradient-adaptive LSB.
+\end{highlights}
+
+\begin{keyword}
+Digital Forensics \sep Chain of Custody \sep Post-Quantum Cryptography \sep ML-DSA-65 \sep Cloud WORM \sep S3 Object Lock \sep Selective-Disclosure Redaction \sep ISO/IEC 27037
+\end{keyword}
+
+\end{frontmatter}
+
+%% ============================================================================
+\section{Introduction}
+\label{sec:intro}
+%% ============================================================================
+
+Maintaining an unbroken, independently verifiable chain of custody is central to digital evidence preservation under ISO/IEC 27037:2012~\citep{iso27037} and United States Federal Rules of Evidence (FRE) Rules 902(13)--(14)~\citep{fre902} and 702~\citep{fre702}. Modern investigations routinely span cloud object stores, automated acquisition pipelines, and third-party laboratories. Yet contemporary custody architectures suffer from four structural gaps:
+
+\begin{enumerate}
+    \item \textbf{Quantum Cryptanalytic Horizon:} Evidentiary archives retained for 7--30 years and signed solely with Ed25519 or ECDSA face retroactive forgery once fault-tolerant quantum computers execute Shor's algorithm~\citep{shor1997}.
+    \item \textbf{Privileged Insider \& Cloud Root Mutability:} Conventional relational custody databases allow a compromised cloud administrator or DBA to rewrite historical custody logs silently. Blockchain-based custody ledgers~\citep{bonomi2020bcoc,lone2019forensicchain} mitigate central mutability at the cost of metadata exposure, transaction fees, or linear per-hop audit latency.
+    \item \textbf{All-or-Nothing Disclosure Dilemma:} Court-ordered redaction of victim personally identifiable information (PII) or sealed lines alters the underlying bitstream, breaking top-level SHA-256 hashes and forcing a trade-off between privacy compliance and cryptographic verifiability.
+    \item \textbf{Opaque Bitstream Blindness at Intake:} Hash-only custody ledgers certify post-intake integrity but provide no pre-intake triage signals regarding prior image splicing, steganographic embedding, or structural container anomalies.
+\end{enumerate}
+
+To address these gaps, we position \textbf{DARCA} (\textit{Digital Artifact \& Records Custody Architecture}) primarily as a \textbf{cloud-native digital evidence custody, provenance, and selective-disclosure architecture}, incorporating multi-modal forensic anomaly detection as an integrated pre-intake triage aid. Specifically, this paper contributes:
+
+\begin{itemize}
+    \item \textbf{Hybrid Post-Quantum Event and Epoch Provenance:} DARCA pairs Ed25519~\citep{rfc8032} with NIST FIPS 204 ML-DSA-65~\citep{nistfips204} on every custody event, and anchors periodic ledger Merkle roots in Amazon S3 Object Lock (\texttt{COMPLIANCE} mode)~\citep{awss3lock} signed by hybrid classical (AWS KMS \texttt{ECC\_NIST\_P256}~\citep{awskms} or Ed25519) plus ML-DSA-65 keys and witnessed by an RFC 3161 Time-Stamping Authority (TSA)~\citep{rfc3161}.
+    \item \textbf{Blinded-Leaf Merkle Selective Disclosure:} We specify an intake-committed salted-HMAC Merkle protocol~\citep{merkle1987} with canonical byte encoding and domain separation that enables an independent verifier to reconstruct the exact genesis commitment root from disclosed plaintext lines and blinded commitments for redacted lines, without learning redacted content.
+    \item \textbf{Integrated Multi-Modal Triage Dispatcher:} Upon magic-byte MIME identification, DARCA routes artifacts to format-specific analyzers---including Error Level Analysis (ELA)~\citep{krawetz2007ela}, 2D-FFT, 8$\times$8 DCT, an integrated dual-stream \texttt{ConvNeXtMaskNet}~\citep{liu2022convnext} splicing scorer, and 8-view $D_4$-TTA \texttt{SRNetBoss} steganalysis~\citep{boroumand2019srnet}---to surface modality-specific forensic triage scores for human examiner review.
+    \item \textbf{Reproducible Cryptographic and Triage Benchmarks:} We report 50-trial warmed cryptographic micro-benchmarks (distinguishing raw vs.\ serialized key sizes and $O(1)$ signature vs.\ $O(N)$ hashing complexity), $10^4$-hop scalability, cross-corpus triage metrics with 95\% bootstrap confidence intervals, controlled counter-forensic stress tests, and AWS deployment verification.
+\end{itemize}
+
+%% ============================================================================
+\section{Related Work}
+\label{sec:related}
+%% ============================================================================
+
+\subsection{Digital Chain-of-Custody Ledgers}
+Prior decentralized custody systems such as B-CoC~\citep{bonomi2020bcoc} and Forensic-Chain~\citep{lone2019forensicchain} record custody transfers on Ethereum or Hyperledger Fabric. While providing tamper-evident append logs, these designs rely on classical ECDSA/EdDSA signatures, incur consensus latency or gas costs, and lack native privacy-preserving selective disclosure or pre-intake triage. DARCA instead achieves cloud-enforced immutability via S3 Object Lock (\texttt{COMPLIANCE} mode) and detached epoch checkpoints.
+
+\subsection{Post-Quantum Signatures and Merkle Commitments}
+Following NIST's standardization of ML-DSA (FIPS 204)~\citep{nistfips204}, hybrid classical/PQC signature schemes provide defense-in-depth during the quantum transition, paired with Argon2id key derivation~\citep{rfc9106}. Recently, RFC 10073~\citep{rfc10073} standardized composite ML-DSA/Ed25519 constructions using a dedicated domain-separated pre-hash combiner. DARCA adopts the same Ed25519 + ML-DSA-65 algorithm pairing but implements \textit{dual independent signatures} over the canonical event or epoch digest rather than RFC 10073's composite combiner. This design allows each component signature to be verified using its standard algorithm-specific verifier; a DARCA verifier enforcing the hybrid policy accepts the event only when both component signatures validate. In parallel, salted Merkle commitments~\citep{merkle1987} allow compact selective disclosure without the prover overhead of general-purpose zk-SNARKs.
+
+\subsection{Forensic Triage and Steganalysis Baselines}
+Deep learning image forensics has progressed through frequency-aware splicing detectors such as CAT-Net~\citep{kwon2021catnet}, anomaly-tracing networks such as ManTra-Net~\citep{wu2019mantranet}, and RGB+Noiseprint transformers such as TruFor~\citep{guillaro2023trufor}, while SRNet~\citep{boroumand2019srnet} remains a foundational architecture for spatial steganalysis on BOSSbase~\citep{bas2011bossbase}. Consistent with the scope of digital forensic investigation, DARCA treats these detectors strictly as integrated pre-intake triage indicators rather than novel standalone forgery-detection claims.
+
+%% ============================================================================
+\section{Threat Model, Security Matrix, and Legal Framing}
+\label{sec:threat}
+%% ============================================================================
+
+\subsection{Expanded Adversarial Threat Model}
+Table~\ref{tab:threats} summarizes the seven threat classes considered in DARCA, distinguishing implemented controls from planned mitigations:
+\begin{itemize}
+    \item \textbf{$\mathcal{A}_1$ (Malicious Custodian / DB Superuser):} Attempts to backdate or alter custody rows. Mitigated by signed hash-chained events and detached epoch checkpoints outside the relational database.
+    \item \textbf{$\mathcal{A}_2$ (Compromised Cloud Root Administrator):} Attempts to delete WORM checkpoints or overwrite S3 evidence. S3 Object Lock \texttt{COMPLIANCE} mode blocks deletion or shortening of protected object versions during retention~\citep{awss3lock}; however, we distinguish \textit{integrity detection} from \textit{availability}: a root attacker could still disable KMS keys or create delete markers on unprotected S3 object versions, making cross-account key/object replication a planned availability safeguard.
+    \item \textbf{$\mathcal{A}_3$ (Signing-Key Compromise):} An examiner's or authority's private key is exposed. Mitigated at rest via Argon2id KEK wrapping and AES-256-GCM, plus key rotation attribution and timestamped \texttt{KEY\_REVOKED} enforcement. Note that Argon2id wrapping protects keys at rest, whereas an attacker compromising a live signing process could misuse loaded keys until revocation.
+    \item \textbf{$\mathcal{A}_4$ (TSA / KMS Unavailability or Clock Skew):} External RFC 3161 tokens prove that an epoch digest existed by time $T$ (subject to TSA PKI validation), not the veracity of actor/location fields; clock skew is bounded by comparing local UTC against TSA-issued timestamps within a configurable tolerance ($\pm 5\text{ s}$).
+    \item \textbf{$\mathcal{A}_5$ (Cross-Tenant / Privilege Escalation):} Mitigated via 5-role JWT RBAC and case-assignment isolation.
+    \item \textbf{$\mathcal{A}_6$ (Pre-Intake Evidence Forger):} Submits spliced images or steganographic payloads prior to intake. Surfaced by the MIME triage dispatcher, subject to detector false negatives.
+    \item \textbf{$\mathcal{A}_7$ (Future Quantum Adversary):} Records classical signatures today to forge provenance later. Mitigated across both custody events and epoch roots via mandatory dual classical + ML-DSA-65 signatures (external TSA PKI remains classical until TSAs adopt PQC certificates).
+\end{itemize}
+
+\begin{table}[htbp]
+\centering
+\caption{DARCA Threat-to-Control Matrix (Implemented Controls vs.\ Residual Boundaries).}
+\label{tab:threats}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}llll@{}}
+\toprule
+\textbf{Threat Vector} & \textbf{Primary Control} & \textbf{Verification Evidence} & \textbf{Residual / Planned Boundary} \\
+\midrule
+DB Superuser / Log Rewrite ($\mathcal{A}_1$) & Detached epoch Merkle checkpoints & Epoch rollback test (\texttt{M1}) & Requires external checkpoint store \\
+Cloud Root Deletion ($\mathcal{A}_2$) & S3 Object Lock \texttt{COMPLIANCE} & Live AWS Object Lock check & 365-day policy; renewal test pending \\
+KMS Disabling / Key Loss ($\mathcal{A}_2$) & IAM key-policy restrictions; S3 version IDs & KMS sign/verify check & Cross-account replication \textit{(Planned)} \\
+Signing-Key Compromise ($\mathcal{A}_3$) & Argon2id + AES-GCM + \texttt{KEY\_REVOKED} & Key lifecycle tests (\texttt{M4a--M4c}) & Live process compromise until revoked \\
+TSA / Clock Skew ($\mathcal{A}_4$) & RFC 3161 UTC bound ($\pm 5\text{ s}$) & TSA token ingestion \& parse test & Classical X.509 TSA PKI; full chain check pending \\
+Cross-Tenant Access ($\mathcal{A}_5$) & 5-role JWT + object-level RBAC & 6 RBAC boundary tests (\texttt{RBAC-1--6}) & Assumes TLS/JWT secret integrity \\
+Pre-Intake Manipulation ($\mathcal{A}_6$) & Multi-modal MIME triage dispatcher & Cross-corpus \& stress suites & Probabilistic; human review needed \\
+Quantum Forgery ($\mathcal{A}_7$) & Events: Ed25519+ML-DSA-65; Epochs: P-256/Ed25519+ML-DSA-65 & Event and epoch hybrid verification & External TSA PKI remains classical \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\subsection{Alignment with ISO/IEC 27037, FRE 902(13)--(14), and FRE 702}
+DARCA is designed to support selected identification, collection, acquisition, and preservation practices described in ISO/IEC 27037:2012~\citep{iso27037} through structured acquisition metadata, cryptographic integrity verification, and auditable custody records (Table~\ref{tab:iso}). It does not by itself certify full organizational or procedural compliance with the standard.
+
+Under FRE 902(13) (certified electronic process records) and 902(14) (certified electronic device copies)~\citep{fre902}, DARCA's standalone offline ZIP bundle provides reproducible hash, signature, and Merkle-proof verification to support a qualified person's written certification and opposing-party notice; it does not automatically resolve hearsay, relevance, or procedural admissibility requirements. Similarly, under the amended FRE 702~\citep{fre702} and \textit{Daubert}~\citep{daubert1993}, DARCA's triage outputs serve strictly as investigative decision-support indicators with disclosed error rates rather than automated determinations of authenticity.
+
+\begin{table}[htbp]
+\centering
+\caption{Mapping of Selected ISO/IEC 27037:2012 Practices to DARCA Controls.}
+\label{tab:iso}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{ISO/IEC 27037 Practice} & \textbf{DARCA Implementation Control} & \textbf{Supporting Evidence} \\
+\midrule
+Acquisition Metadata & Examiner badge, locker ID, write-blocker serial schema & Intake schema validation \\
+Digital Integrity Preservation & SHA-256 chunked Merkle + Ed25519/ML-DSA-65 chain & Chain \& offline ZIP verification \\
+Chain-of-Custody Continuity & Append-only ledger + detached epoch checkpoints & Epoch rollback detection (\texttt{M1}) \\
+Independent Verification & Standalone \texttt{verify\_offline.py} + PDF/A dossier & Offline bundle test (\texttt{M5}) \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+%% ============================================================================
+\section{Proposed Architecture and Cryptographic Protocols}
+\label{sec:architecture}
+%% ============================================================================
+
+\subsection{Cloud-Native Custody and Immutable Storage Pipeline}
+Figure~\ref{fig:arch} illustrates DARCA's three-tier AWS architecture: (A)~Edge (CloudFront HTTPS/TLS 1.3, AWS WAFv2 rate limiting, Application Load Balancer), (B)~Compute (ECS Fargate Python 3.12 container hosting the RBAC gate, MIME dispatcher, Merkle engine, and hybrid PQC suite), and (C)~Storage (Multi-AZ RDS PostgreSQL 16.11, SSE-KMS S3 evidence bucket via SigV4 presigned POST with \texttt{x-amz-checksum-sha256}, S3 Object Lock \texttt{COMPLIANCE} checkpoints, AWS KMS \texttt{ECC\_NIST\_P256}, and RFC 3161 TSA). To bridge DARCA's configured 365-day default \texttt{COMPLIANCE} retention period~\citep{awss3lock} with 7--30 year archival mandates, DARCA records immutable S3 version IDs in the custody ledger and defines a scheduled retention-extension policy (isolated to a dedicated archival-renewal IAM role; automated live renewal testing remains future work).
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.98\textwidth]{figures/fig1_architecture.png}
+    \caption{End-to-end DARCA architecture comprising (A)~Edge and Intake, (B)~Compute on AWS ECS Fargate, and (C)~Storage and Anchoring. The compute tier includes the hybrid classical/post-quantum signature suite, MIME forensic dispatcher, and blinded-leaf Merkle engine, alongside an explicitly ephemeral task-local checkpoint volume (\texttt{/data/checkpoints}) for ML-DSA-65 authority-key storage. The architecture also includes AWS KMS P-256 epoch signing, external RFC 3161 timestamping, S3 Object Lock \texttt{COMPLIANCE} checkpoints, and an independent offline verification utility (\texttt{verify\_offline.py}).}
+    \label{fig:arch}
+\end{figure}
+
+\subsection{Event-Level Hybrid PQC and Detached Epoch Checkpointing}
+Every custody event $e_k$ serializes a canonical JSON payload (evidence digest, $H(e_{k-1})$, UTC timestamp, actor ID) and signs $H(e_k)$ with both Ed25519 ($\sigma_{\text{ed}}$) and ML-DSA-65 ($\sigma_{\text{pq}}$):
+\begin{equation}
+    \Sigma_k = \left( \text{Sign}_{\text{Ed25519}}(\text{sk}_{\text{ed}}, H(e_k)), \; \text{Sign}_{\text{ML-DSA-65}}(\text{sk}_{\text{pq}}, H(e_k)) \right).
+\end{equation}
+At the event level, both Ed25519 and ML-DSA-65 signatures are mandatory. For epoch checkpoints, AWS KMS \texttt{ECC\_NIST\_P256} provides the classical signature component; if KMS signing is unavailable, a local Ed25519 key may provide the classical component, while ML-DSA-65 remains mandatory in either case. Periodically, DARCA aggregates $M$ custody record hashes into a binary Merkle root $R_t$, signs the state digest, obtains an RFC 3161 TSA token (public TSA \texttt{freetsa.org} using SHA-256 over classical X.509 PKI), and writes the checkpoint to S3 Object Lock (\texttt{COMPLIANCE} mode). The epoch ML-DSA-65 authority key (\texttt{audit\_authority\_mldsa.key}) is stored in the checkpoint directory (\texttt{DARCA\_CHECKPOINT\_DIR=/data/checkpoints}) outside the relational database. In the tested single-task AWS ECS Fargate deployment, \texttt{/data/checkpoints} uses task-local container volume storage (not Amazon EFS); consequently, the encrypted key does not persist across ECS task replacement unless mounted to durable storage (e.g., EFS) or backed up externally (e.g., encrypted Secrets Manager/S3). At rest, the key is protected via AES-256-GCM under an Argon2id-derived KEK from a high-entropy service passphrase (provisioned via environment/secrets manager at startup, never written to disk); upon container restart within the same task it is decrypted in memory, and historical checkpoints remain verifiable via the archived \texttt{audit\_authority\_mldsa.pub} key across KEK rotations. If an ECS task is replaced without durable storage or external backup and \texttt{audit\_authority\_mldsa.key} is lost, the service generates a fresh ML-DSA-65 authority keypair to sign subsequent epochs; historical authority public keys are distributed with the corresponding checkpoint verification material, whereas the tested implementation does not provide an automated authenticated transition chain between replacement authority keys. Verification of historical signatures is therefore conditional on obtaining an independently trusted copy of the relevant authority public key. While checking a single local epoch signature pair on CPU using the archived public key is $O(1)$ ($0.151 \pm 0.077\text{ ms}$, requiring no KMS API request), full ledger-to-checkpoint verification hashes all $N$ record digests in $O(N)$ symmetric time before executing one $O(1)$ hybrid signature check.
+
+\subsection{Privacy-Preserving Merkle Selective-Disclosure Redaction}
+To support court-ordered redaction without invalidating the genesis root, DARCA normalizes text exhibits as UTF-8 LF-delimited lines $(m_1, \dots, m_n)$ and commits to every line at intake using a secret 256-bit per-leaf blinding key $s_i \leftarrow \{0,1\}^{256}$:
+\begin{align}
+    C_i &= \text{HMAC-SHA256}_{s_i}\!\left(\text{Encode}(i, m_i)\right), \\
+    h_i &= \text{SHA256}\!\left(\text{"DARCA-LEAF-v2"} \parallel \text{"|"} \parallel i \parallel \text{"|"} \parallel C_i\right),
+\end{align}
+where $\text{Encode}(i, m_i) = \text{ascii}(i) \parallel \text{":"} \parallel \text{ascii}(|m_i|) \parallel \text{":"} \parallel \text{utf8}(m_i)$ uses unambiguous decimal index and byte-length prefixes. Internal nodes use explicit domain separation $H_{\text{node}} = \text{SHA256}(\text{"DARCA-NODE-v2"} \parallel \text{"|"} \parallel H_{\text{left}} \parallel \text{"|"} \parallel H_{\text{right}})$ (where $C_i$, $H_{\text{left}}$, and $H_{\text{right}}$ are concatenated as UTF-8 lowercase hexadecimal strings), duplicating the final node on odd-length levels, to yield the genesis commitment root $R$ signed under $\Sigma_{\text{genesis}}$. When lines $J \subset \{1,\dots,n\}$ are redacted (Figure~\ref{fig:merkle}):
+\begin{itemize}
+    \item For every \textbf{disclosed} line $i \notin J$, the exhibit provides $(m_i, s_i)$, allowing any verifier to recompute $C_i$ and $h_i$ directly from plaintext.
+    \item For every \textbf{redacted} line $j \in J$, $(m_j, s_j)$ are kept secret (retained in the custodian's encrypted vault if future unsealing is authorized, or securely erased for permanent redaction) and only $C_j$ is published, allowing the verifier to recompute $h_j = \text{SHA256}(\text{"DARCA-LEAF-v2"} \parallel \text{"|"} \parallel j \parallel \text{"|"} \parallel C_j)$.
+\end{itemize}
+The construction relies on the pseudorandomness of HMAC-SHA256 under uniformly random secret per-leaf keys, the computational difficulty of finding HMAC collisions for a fixed key, and the collision resistance of SHA-256, providing hiding and computational binding under the stated threat model; note that the total line count $n$ and redacted line indices $J$ remain visible. \textit{Worked example:} Given 4 lines ($m_1$--$m_4$) with line $m_2$ redacted, the exhibit discloses $(m_1,s_1)$, $C_2$, $(m_3,s_3)$, and $(m_4,s_4)$; the auditor recomputes $h_1,h_3,h_4$ from plaintext and $h_2$ from $C_2$, hashes $N_{12}=\text{Node}(h_1,h_2)$ and $N_{34}=\text{Node}(h_3,h_4)$, and checks $\text{Node}(N_{12},N_{34}) = R$ against $\Sigma_{\text{genesis}}$.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.98\textwidth]{figures/fig2_merkle_redaction.png}
+    \caption{Privacy-preserving Merkle selective-disclosure protocol using intake-committed salted HMAC leaves ($C_i$) and domain-separated internal nodes so disclosed $(m_i, s_i)$ and withheld-plaintext $C_j$ reconstruct the exact genesis root $R$.}
+    \label{fig:merkle}
+\end{figure}
+
+\subsection{Multi-Modal MIME Triage Dispatcher}
+Upon magic-byte MIME identification (Figure~\ref{fig:dispatcher}), DARCA dispatches JPEG images to ELA ($Q=90$), 2D-FFT, 8$\times$8 DCT, and \texttt{ConvNeXtMaskNet}; lossless PNG/TIFF/PGM images to chunk CRC-32 checks, LSB bitplane entropy, and \texttt{SRNetBoss}; PDFs to incremental \texttt{xref} and trailer inspection (verified functionally); and plaintext/JSON to line-level Merkle commitments and semantic drift checks.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.98\textwidth]{figures/fig3_forensic_dispatcher.png}
+    \caption{Format-aware multi-modal MIME forensic triage dispatcher decision flow.}
+    \label{fig:dispatcher}
+\end{figure}
+
+%% ============================================================================
+\section{Implementation and Triage Model Methodology}
+\label{sec:implementation}
+%% ============================================================================
+
+\subsection{Production Cloud vs.\ GPU Benchmark Environments}
+DARCA's production web tier runs on \textbf{AWS ECS Fargate (CPU-only Python 3.12)} with Flask/Gunicorn, Amazon RDS PostgreSQL 16.11, and lightweight NumPy/SciPy statistical scoring (\texttt{calibrated\_model.json} and \texttt{stego\_model.json}, which store separate CPU MLP/logistic fallback weights), because AWS Fargate does not support GPU attachments~\citep{awsfargate}. Local key-encryption keys (KEKs) are derived via Argon2id~\citep{rfc9106} ($65,536\text{ KiB}$, $t=3$, $p=4$; salted with 32 random bytes stored per key record). All deep-learning benchmarks (\texttt{ConvNeXtMaskNet} and \texttt{SRNetBoss}) were executed separately on a \textbf{local CUDA 12.4 workstation} (NVIDIA 4\,GB GPU, PyTorch 2.6).
+
+\subsection{\texttt{ConvNeXtMaskNet} and \texttt{SRNetBoss} Methodology}
+\texttt{ConvNeXtMaskNet} is an integrated engineering triage component (not claimed as a standalone forgery-detection advance) pairing an ImageNet-pretrained truncated \texttt{ConvNeXt-Tiny}~\citep{liu2022convnext} RGB backbone (stages 1--3; 96/192/384 channels) with a 15-channel high-frequency noise stream (a learnable $5\times 5$ constrained \texttt{\_BayarConv2d} layer, 9 fixed $3\times 3$ SRM residual filters, and 3 $Q=90$ ELA channels) at $384\times 384$ resolution. It was trained for $25$ epochs (batch size $16$) on CASIA v2.0 + 80\% of Columbia ($N=290$) with random horizontal/vertical flips, $90^\circ$ rotations, and JPEG $Q=75/85$ augmentations using AdamW ($\text{lr}=3\times 10^{-4}$), cosine annealing, BCE+Dice mask loss, and fixed random seed $42$, selecting the best checkpoint by validation ROC-AUC (full configuration in \texttt{docs/model\_training\_config.md}). At inference, 4-view Test-Time Augmentation (identity, horizontal flip, vertical flip, and combined flip) is averaged, and Top-$K$ spatial pooling ($K=300$) followed by sigmoid activation yields an uncalibrated \textbf{tampering score} $S(\mathbf{x}) \in [0,1]$ with triage operating points $\tau=0.50$ and $\tau=0.75$.
+
+\texttt{SRNetBoss} is a 20-filter fixed-SRM residual CNN (\texttt{Hardtanh(-3, 3)} truncation, two unpooled 32-channel residual blocks, and `64->128->256` downsampling blocks) evaluated with 8-view $D_4$ dihedral TTA (with a $1024\times 1024$ 1:1 center-crop guard applied identically to both classes for $>2\text{ MP}$ images to fit 4\,GB VRAM).
+
+%% ============================================================================
+\section{Experimental Evaluation and Benchmark Results}
+\label{sec:evaluation}
+%% ============================================================================
+
+\subsection{Cryptographic Micro-Benchmarks and Chain-Depth Scalability}
+Table~\ref{tab:crypto} reports 50-trial interleaved warmed benchmarks (`mean ± SD`, plus median and 95th percentile for signing, running Python 3.12 with \texttt{cryptography 50.0.1} on an x86\_64 host) distinguishing raw algorithm public-key sizes from implementation-specific serialized container sizes, and separating $O(1)$ local epoch signature verification ($0.151 \pm 0.077\text{ ms}$, excluding KMS network RTT) from $O(N)$ ledger-to-checkpoint hashing ($0.24\text{ ms}$ at $N=1$ to $11.34\text{ ms}$ at $N=10,000$; 20-trial medians, Figure~\ref{fig:scale}). A supplementary paired 50-trial verification on precomputed digest inputs (\texttt{paired\_signing\_raw\_trials.json}) confirms that raw \texttt{Ed25519} signing adds $0.036\text{ ms}$ mean while raw \texttt{ML-DSA-65} averages $0.755\text{ ms}$ in-hybrid ($0.791\text{ ms}$ combined) versus $0.896\text{ ms}$ standalone; the $0.131\text{ ms}$ difference relative to Table~\ref{tab:crypto}'s $0.922\text{ ms}$ reflects the additional application-level serialization and digest-computation stages, together with run-to-run variation between the independently collected primitive and end-to-end measurements. The supplementary paired measurements use precomputed digest inputs and a separate interleaved trial configuration; consequently, their standalone \texttt{ML-DSA-65} mean ($0.896\text{ ms}$) is not directly interchangeable with the $0.994\text{ ms}$ standalone mean in Table~\ref{tab:crypto}.
+
+\begin{table}[htbp]
+\centering
+\caption{Interleaved Warmed Cryptographic Benchmarks (50 Trials, \texttt{cryptography 50.0.1}).}
+\label{tab:crypto}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+\textbf{Suite} & \textbf{Keygen (ms)} & \textbf{Sign Mean$\pm$SD (ms)} & \textbf{Med/P95 (ms)} & \textbf{Raw PK} & \textbf{Impl. Ser. PK$^\dagger$} & \textbf{Raw Sig} \\
+\midrule
+Ed25519 & $0.044 \pm 0.010$ & $0.054 \pm 0.011$ & 0.050 / 0.076 & 32 B & 64 B & 64 B \\
+ML-DSA-65 & $0.197 \pm 0.018$ & $0.994 \pm 0.617$ & 0.775 / 2.142 & 1,952 B & 3,934 B & 3,309 B \\
+\textbf{Hybrid End-to-End (\texttt{create\_record})} & $\mathbf{0.236 \pm 0.018}$ & $\mathbf{0.922 \pm 0.658}$ & \textbf{0.701 / 2.301} & \textbf{1,984 B} & \textbf{4,036 B} & \textbf{3,373 B} \\
+\midrule
+\multicolumn{7}{l}{\footnotesize $^\dagger$Implementation-specific serialized PK: Ed25519 uses raw 64-char hex; ML-DSA-65 and Hybrid use JSON-wrapped UTF-8 hex containers.} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Multi-Hop Chain Verification Scalability ($N = 10$ to $10,000$ Hops) vs.\ Detached Epoch Audit (20-Trial Medians).}
+\label{tab:scalability}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+\textbf{Verification Mode} & \textbf{10 Hops} & \textbf{100 Hops} & \textbf{1,000 Hops} & \textbf{10,000 Hops} \\
+\midrule
+Ed25519 Chain ($O(N)$) & 1.10 ms & 10.07 ms & 101.93 ms & 1,065.42 ms \\
+ML-DSA-65 Chain ($O(N)$) & 1.73 ms & 18.16 ms & 184.24 ms & 1,808.53 ms \\
+\textbf{Hybrid Chain ($O(N)$)} & \textbf{2.62 ms} & \textbf{26.33 ms} & \textbf{271.69 ms} & \textbf{2,733.15 ms} \\
+\textbf{Detached Epoch Audit ($O(N)$ Hash + $O(1)$ Sig)} & \textbf{0.25 ms} & \textbf{0.34 ms} & \textbf{1.37 ms} & \textbf{11.34 ms} \\
+\midrule
+\multicolumn{5}{l}{\footnotesize Local $O(1)$ epoch signature-only verification (Ed25519 + ML-DSA-65, excluding KMS RTT): $0.151 \pm 0.077\text{ ms}$.} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.84\textwidth]{figures/fig5_scalability.png}
+    \caption{Cryptographic verification scalability across chain depths ($N = 1$ to $10,000$ hops), comparing $O(N)$ asymmetric chain audits against detached epoch audits ($O(N)$ symmetric hashing + $O(1)$ signature check).}
+    \label{fig:scale}
+\end{figure}
+
+\subsection{Local Server-Side Intake Processing Overhead}
+Table~\ref{tab:waterfall} and Figure~\ref{fig:waterfall} report local server-side processing overhead (excluding WAN client-to-S3 upload, KMS network round-trips, and GPU invocation). Table~\ref{tab:waterfall} reports illustrative end-to-end processing observations across different asset types on an unloaded run (not a controlled size-scaling benchmark, since forensic extraction differs by format; a supplementary 5-trial same-format PNG sweep in \texttt{same\_format\_scaling.json} at $1.06\text{ MB}$, $5.27\text{ MB}$, $10.55\text{ MB}$, and $26.38\text{ MB}$ yields non-monotonic medians of $353.20\text{ ms}$, $1{,}615.59\text{ ms}$, $318.43\text{ ms}$, and $534.39\text{ ms}$ due to OS/Python scheduling and zlib decompression variance on synthetic random-noise images, rather than a clean size-scaling law) using the same \texttt{cryptography 50.0.1} implementation as Table~\ref{tab:crypto} (where $t_{\text{PQC\_sign}}$ measures the complete \texttt{create\_record} hybrid signing path: canonical JSON serialization, SHA-256 digest, and sequential Ed25519 + ML-DSA-65 signing; Table~\ref{tab:crypto} 50-trial median $0.701\text{ ms}$, P95 $2.301\text{ ms}$, with the $0.49$--$2.00\text{ ms}$ variation reflecting ordinary ML-DSA-65 rejection-sampling variance on a fixed-size SHA-256 digest rather than asset size). Note that the $500\text{ MB}$ disk-image case bypasses pixel-level forensics (container hashing and signing only, $363.98\text{ ms}$) and is therefore not directly comparable to the $1\text{ MB}$--$50\text{ MB}$ media assets ($95.30\text{ ms}$--$856.58\text{ ms}$).
+
+\begin{table}[htbp]
+\centering
+\caption{Local Server-Side Intake Processing Overhead (Excludes WAN Upload \& KMS Network RTT).}
+\label{tab:waterfall}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+\textbf{Asset Size} & \textbf{$t_{\text{presign}}$} & \textbf{$t_{\text{hash}}$ (Merkle)} & \textbf{$t_{\text{PQC\_sign}}$} & \textbf{$t_{\text{forensic\_extract}}$} & \textbf{$t_{\text{DB\_commit}}$} & \textbf{Total Overhead} \\
+\midrule
+$1\text{ MB}$ Image & 1.81 ms & 0.74 ms & 0.49 ms & 89.41 ms & 2.85 ms & \textbf{95.30 ms} \\
+$10\text{ MB}$ Document & 1.81 ms & 7.19 ms & 0.60 ms & 373.58 ms & 4.40 ms & \textbf{387.58 ms} \\
+$50\text{ MB}$ High-Res & 1.81 ms & 35.31 ms & 1.18 ms & 813.81 ms & 4.47 ms & \textbf{856.58 ms} \\
+$500\text{ MB}$ Disk Image & 1.81 ms & 357.19 ms & 2.00 ms & Skipped (Container) & 2.98 ms & \textbf{363.98 ms} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.86\textwidth]{figures/fig8_latency_waterfall.png}
+    \caption{Local server-side intake processing waterfall ($1\text{ MB}$ to $500\text{ MB}$; $500\text{ MB}$ disk image skips pixel-level extraction).}
+    \label{fig:waterfall}
+\end{figure}
+
+\subsection{Dataset Provenance and Cross-Corpus Triage Evaluation}
+Figure~\ref{fig:quad} illustrates a qualitative triage example on \texttt{testcont/original.jpeg} vs.\ \texttt{tamper.jpeg}: the $Q=90$ ELA heatmap highlights local edge differentials, whereas the global 2D-FFT log-magnitude spectrum reveals global frequency-domain resampling/grid artifacts rather than spatial coordinates.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.95\textwidth]{figures/fig4_quad_panel_forensics.png}
+    \caption{Qualitative triage visualization on \texttt{testcont/original.jpeg} vs.\ \texttt{tamper.jpeg}: ELA ($Q=90$) highlights local edge differentials, while global 2D-FFT reveals global spectral resampling patterns.}
+    \label{fig:quad}
+\end{figure}
+
+Table~\ref{tab:corpora} and Figure~\ref{fig:roc} report canonical triage metrics with 1,000-resample 95\% percentile bootstrap confidence intervals (fixed seed $123$; non-stratified for CASIA/Columbia, pair-level for BOSSbase) for ROC-AUC and PR-AUC:
+\begin{itemize}
+    \item \textbf{CASIA v1.0 Zero-Shot ($N=1,720$)~\citep{dong2013casia}:} \texttt{ConvNeXtMaskNet} was trained on $12,560$ CASIA v2.0 images ($7,437$ authentic, $5,123$ tampered using the community binary ground-truth masks distributed in the IMDLBenCo/CASIAv2 benchmark release~\citep{imdlbenco_casia}; $54$ unreadable/corrupted files excluded from $12,614$) and evaluated zero-shot on $1,720$ CASIA v1.0 images ($800$ authentic, $920$ tampered; $1$ corrupted file excluded from $1,721$). It achieved $\text{ROC-AUC}=0.8579$ $[0.8400, 0.8750]$ and $\text{PR-AUC}=0.9063$ $[0.8923, 0.9187]$. At $\tau=0.75$, observed precision was $99.76\%$ ($\text{TP}=414, \text{FP}=1, \text{FN}=506, \text{TN}=799$, $0.13\%$ FPR, $45.00\%$ recall). At $1\%$ or $0.1\%$ real-world tampering prevalence, this $45.00\%$ sensitivity / $0.13\%$ FPR yields illustrative PPVs of $\approx 77.8\%$ and $\approx 25.7\%$, reinforcing its role as a triage aid.
+    \item \textbf{Columbia Uncompressed ($N=73$ Held-Out vs.\ $N=363$ Full)~\citep{hsu2006columbia}:} On a single 20\% held-out split ($N=73$: $37$ authentic, $36$ tampered; seed $42$), \texttt{ConvNeXtMaskNet} achieved $\text{ROC-AUC}=1.0000$ $[1.0000, 1.0000]$, $\text{PR-AUC}=1.0000$ $[1.0000, 1.0000]$, $100.00\%$ precision (95\% Wilson CI: $[90.11\%, 100.00\%]$), $97.22\%$ recall ($[85.83\%, 99.51\%]$), and $0.00\%$ FPR ($[0.00\%, 9.41\%]$; $\text{TP}=35, \text{FP}=0, \text{FN}=1, \text{TN}=37$). Full-corpus metrics ($N=363$, including the $290$ training images) are reported separately in Table~\ref{tab:corpora} solely as an in-distribution reference ($\text{ROC-AUC}=0.9999$).
+    \item \textbf{Custom Gradient-Adaptive LSB Embedding on BOSSbase Covers ($N=800$ images = $400$ pairs)~\citep{bas2011bossbase}:} On $400$ unseen cover--stego pairs from \texttt{train\_0.parquet} (disjoint from training), we generated stego images using custom $0.4\text{ bpp}$ gradient-adaptive LSB embedding (selecting the top $40\%$ highest-gradient pixels $|\nabla_x I| + |\nabla_y I|$ and replacing their LSBs with uniform pseudo-random bits). Using pair-level bootstrap resampling over the $400$ pairs, 8-view $D_4$-TTA \texttt{SRNetBoss} achieved $\text{ROC-AUC}=0.9660$ $[0.9548, 0.9763]$ and $\text{PR-AUC}=0.9700$ $[0.9605, 0.9784]$ ($\text{TP}=353, \text{FP}=32, \text{FN}=47, \text{TN}=368$, $88.25\%$ recall, $8.00\%$ FPR). On the external unpaired \texttt{italoaa} WOW+S-UNIWARD corpus~\citep{italoaa_bossbase} ($N=2,750$ full / $N=550$ held-out), it reached $0.8034$ / $0.7597$ ROC-AUC ($0.7824$ on `.10.pgm` vs.\ $0.7394$ on `.01.pgm`), reflecting the $\approx 50\%$ `.01.pgm` ($0.1\text{ bpp}$) mix and absence of paired covers.
+    \item \textbf{Auxiliary Synthetic NLP Drift Check (SQuAD 2.0, $N=1,000$ pairs)~\citep{rajpurkar2018squad2}:} As an auxiliary sanity check (not a forensic legal-document corpus), synthetic perturbations (entity name swaps, numeric/date shifts, and negation insertion) vs.\ unmodified SQuAD 2.0 passages yielded $100.0\%$ separation via rule-based Levenshtein/NER/cosine checks.
+\end{itemize}
+
+\begin{table}[htbp]
+\centering
+\caption{Canonical Triage Detection Results with 95\% Bootstrap Confidence Intervals for ROC-AUC and PR-AUC ($1,000$ Resamples).}
+\label{tab:corpora}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}llrrrrrr@{}}
+\toprule
+\textbf{Dataset / Task} & \textbf{Protocol} & \textbf{N} & \textbf{ROC-AUC (95\% CI)} & \textbf{PR-AUC (95\% CI)} & \textbf{Prec.} & \textbf{Rec./Det.} & \textbf{FPR} \\
+\midrule
+CASIA v1.0 ($\tau=0.50$) & Zero-Shot & 1,720 & 0.8579 [0.8400, 0.8750] & 0.9063 [0.8923, 0.9187] & 99.41\% & 54.78\% & 0.37\% \\
+CASIA v1.0 ($\tau=0.75$) & Zero-Shot & 1,720 & 0.8579 [0.8400, 0.8750] & 0.9063 [0.8923, 0.9187] & 99.76\% & 45.00\% & 0.13\% \\
+Columbia Uncomp. & Held-Out (Primary) & 73 & 1.0000 [1.0000, 1.0000] & 1.0000 [1.0000, 1.0000] & 100.00\% & 97.22\% & 0.00\% \\
+Columbia Uncomp. & In-Dist. Full (Ref.) & 363 & 0.9999 [0.9996, 1.0000] & 0.9999 [0.9996, 1.0000] & 100.00\% & 98.89\% & 0.00\% \\
+BOSSbase 1.01 & Custom Grad-LSB (400 pairs) & 800 & 0.9660 [0.9548, 0.9763] & 0.9700 [0.9605, 0.9784] & 91.69\% & 88.25\% & 8.00\% \\
+BOSSbase 1.01 & Unpaired \texttt{italoaa} & 2,750 & 0.8034 (---$^\dagger$) & 0.8787 (---$^\dagger$) & 85.01\% & 59.94\% & 18.50\% \\
+BOSSbase 1.01 & Unpaired Held & 550 & 0.7597 (---$^\dagger$) & 0.8527 (---$^\dagger$) & 81.71\% & 57.43\% & 22.50\% \\
+\midrule
+\multicolumn{8}{l}{\footnotesize $^\dagger$Bootstrap CIs omitted for the external unpaired \texttt{italoaa} split (evaluated via legacy batch script without saved score arrays).} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.98\textwidth]{figures/fig6_roc_pr_curves.png}
+    \caption{Canonical ROC and Precision-Recall curves generated from the exact prediction arrays of Table~\ref{tab:corpora} (Columbia held-out $N=73$, BOSSbase paired $N=800$, CASIA v1.0 zero-shot $N=1,720$).}
+    \label{fig:roc}
+\end{figure}
+
+\subsection{Robustness and Controlled Counter-Forensic Stress Tests}
+We evaluated four controlled stress conditions:
+\begin{enumerate}
+    \item \textbf{Secondary JPEG Recompression ($Q \in [30, 100]$, $N=200$):} As shown in Figure~\ref{fig:recomp} (with exact 95\% Wilson confidence intervals, where the $Q \ge 75$ annotation denotes the design-target quality threshold), \texttt{ConvNeXtMaskNet} maintains $99.00\%$ recall and $0.00\%$ observed FPR down to $Q = 60$, but FPR rises at lower quality ($2.00\%$ at $Q=50$, $9.00\%$ at $Q=40$, $17.00\%$ at $Q=30$), illustrating the specificity trade-off under aggressive lossy compression.
+    \item \textbf{Lossless EXIF / Metadata Stripping ($N=100$):} Stripping EXIF/XMP/IPTC metadata yielded $0.00\%$ change in detection accuracy ($\text{MaxScoreDiff}=0.000000$), confirming pixel-signal invariance.
+    \item \textbf{LSB Bitplane Steganography ($N=150$ pairs):} Detection rate varies strongly with payload: $96.00\%$ at $0.40\text{ bpp}$ ($8.00\%$ cover FPR), $89.33\%$ at $0.20\text{ bpp}$, and $70.67\%$ at $0.10\text{ bpp}$, representing a known low-payload sensitivity limit.
+    \item \textbf{Synthetic Periodic Lattice Perturbation ($N=80$):} Injecting a synthetic stride-2/4 sinusoidal lattice increased outer-band 2D-FFT max-peak ratios by $+8.50\sigma$ ($80/80$ above $\mu+3\sigma$); this evaluates periodic upsampling artifacts specifically rather than general AI-inpainting detection.
+\end{enumerate}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.84\textwidth]{figures/fig7_recompression_stress.png}
+    \caption{Controlled secondary JPEG recompression sweep ($Q = 30..100$, $N=100$ tampered + $100$ authentic) with exact 95\% Wilson confidence intervals.}
+    \label{fig:recomp}
+\end{figure}
+
+\subsection{Qualitative System Capability Comparison}
+Table~\ref{tab:sota} provides a qualitative capability comparison against representative custody ledgers and image-forensic tools (``Not reported'' denotes capabilities outside the cited paper's scope; DARCA's image-forensic component is designed as an integrated custody-intake triage mechanism rather than a competing standalone image-forgery detector, and no direct head-to-head comparison with specialized detectors is claimed).
+
+\begin{table}[htbp]
+\centering
+\caption{Qualitative System Capability Comparison Against Prior Custody and Forensic Architectures.}
+\label{tab:sota}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+\textbf{System / Method} & \textbf{Primary Scope} & \textbf{Hybrid PQC} & \textbf{Immutable Anchoring} & \textbf{Merkle Redact} & \textbf{Triage Forensics} & \textbf{Offline Bundle} \\
+\midrule
+B-CoC~\citep{bonomi2020bcoc} & Custody Ledger & Not reported & Blockchain & Not reported & Not reported & Not reported \\
+Forensic-Chain~\citep{lone2019forensicchain} & Custody Ledger & Not reported & Hyperledger & Not reported & Not reported & Not reported \\
+Standard ELA~\citep{krawetz2007ela} & JPEG Heuristic & Not reported & Not reported & Not reported & JPEG only & Not reported \\
+ManTra-Net~\citep{wu2019mantranet} & Image Forgery & Not reported & Not reported & Not reported & Image only & Not reported \\
+TruFor~\citep{guillaro2023trufor} & Image Forgery & Not reported & Not reported & Not reported & Image only & Not reported \\
+SRNet~\citep{boroumand2019srnet} & Steganalysis & Not reported & Not reported & Not reported & Stego only & Not reported \\
+\textbf{DARCA (Proposed)} & \textbf{Custody + Triage} & \textbf{Event + Epoch} & \textbf{S3 COMPLIANCE} & \textbf{Blinded-HMAC} & \textbf{Multi-Modal} & \textbf{Yes (ZIP + PDF/A)} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\subsection{Internal Functional, RBAC, and Deployment Verification}
+Internal test suites verified 12 functional hardening assertions (\texttt{test\_all\_mitigations.py}, including blinded-leaf Merkle selective disclosure, Argon2id KEKs, key rotation/revocation, epoch rollback detection, PDF/A dossier export, and offline ZIP verification) and 6 multi-tenant RBAC assertions (\texttt{test\_rbac.py}). Operational snapshot inspection of the AWS Sydney (\texttt{ap-southeast-2}) deployment confirmed CloudFront (\texttt{E37YUXTOG2U9LE}), WAFv2 (\texttt{darca-alb-waf}), healthy ALB targets, ECS Fargate services ($1/1$ running), Multi-AZ RDS PostgreSQL 16.11, SSE-KMS S3 evidence storage, S3 Object Lock \texttt{COMPLIANCE} (365 days), KMS \texttt{ECC\_NIST\_P256} sign/verify, and \texttt{OK} CloudWatch alarms. Quantitative accuracy evaluation is scoped to JPEG splicing, PNG/PGM steganalysis, and auxiliary NLP drift; PDF \texttt{xref}, font-stream, and JSON structural checks are verified via functional verification only rather than labeled forensic corpora.
+
+%% ============================================================================
+\section{Limitations and Threats to Validity}
+\label{sec:limitations}
+%% ============================================================================
+
+We identify six principal limitations and threats to validity:
+\begin{enumerate}
+    \item \textbf{External TSA Classical PKI:} While custody events and epoch checkpoints use hybrid Ed25519/P-256 + ML-DSA-65 signatures, external RFC 3161 TSA tokens still rely on classical X.509 PKI until public TSAs adopt post-quantum certificates.
+    \item \textbf{Multi-Year Retention Renewal and Availability:} S3 Object Lock \texttt{COMPLIANCE} is configured for 365 days and automated retention-extension testing remains future work; furthermore, Object Lock protects object-version integrity, whereas availability remains exposed to KMS key disabling until cross-account key replication is deployed.
+    \item \textbf{Prevalence and Low-Payload Sensitivity:} At low real-world tampering prevalence (e.g., $\le 1\%$), even $0.13\%$ FPR produces substantial false-positive fractions, and LSB detection drops to $70.67\%$ at $0.10\text{ bpp}$.
+    \item \textbf{Dataset Domain Shift and Auxiliary NLP Scope:} CASIA v2.0 masks derive from community annotations, $80\%$ of Columbia was seen during training (making $N=73$ the true held-out split), and SQuAD 2.0 is an auxiliary synthetic proxy rather than a forensic legal-document corpus.
+    \item \textbf{Cloud CPU vs.\ Local GPU Gap:} Production ECS Fargate runs CPU-only statistical models; deploying \texttt{ConvNeXtMaskNet} and \texttt{SRNetBoss} in production requires GPU-enabled EC2/ECS instances.
+    \item \textbf{Human Expert Authority:} DARCA provides decision-support triage only and never replaces qualified forensic examiner judgment or judicial admissibility review.
+\end{enumerate}
+
+%% ============================================================================
+\section{Conclusion}
+\label{sec:conclusion}
+%% ============================================================================
+
+We presented DARCA, a cloud-native digital evidence custody architecture combining Ed25519 + ML-DSA-65 event signatures, AWS KMS \texttt{ECC\_NIST\_P256} (or Ed25519 fallback) + ML-DSA-65 epoch-checkpoint signatures, S3 Object Lock immutable checkpointing, privacy-preserving blinded-leaf Merkle selective disclosure, and integrated multi-modal forensic triage. Reproducible benchmarks, internal RBAC/hardening suites, and live AWS deployment verification demonstrate practical custody performance while framing clear boundaries for future TSA post-quantum migration, automated retention-extension testing, and domain-specific forensic validation.
+
+%% ============================================================================
+\section*{CRediT Authorship Contribution Statement}
+\textbf{M Nihan Anoop:} Conceptualization, Methodology, Software, Validation, Writing -- Original Draft. \textbf{Adithi Suresh:} Methodology, Software, Validation, Data Curation, Writing -- Review \& Editing. \textbf{Sita Devi Bharatula:} Supervision, Conceptualization, Writing -- Review \& Editing.
+
+\section*{Declaration of Competing Interest}
+The authors declare that they have no known competing financial interests or personal relationships that could have appeared to influence the work reported in this paper.
+
+\section*{Data Availability}
+Public datasets (CASIA v1.0/v2.0, Columbia Uncompressed, SQuAD 2.0, BOSSbase 1.01) are available from their respective archives. All DARCA source code, evaluation scripts, model training configurations (\texttt{docs/model\_training\_config.md}), cryptographic test vectors, raw paired signing trials (\texttt{paired\_signing\_raw\_trials.json}), offline verifier (\texttt{verify\_offline.py}), and prediction JSON outputs (\texttt{table1\_clean\_results.json}, \texttt{canonical\_table3\_fig6.json}, \texttt{phase4\_stress\_results.json}, \texttt{phase5\_phase6\_results.json}) with reproduction instructions are publicly available at \url{https://github.com/nihan-98716/DARCA}.
+
+\section*{Declaration of Generative AI and AI-Assisted Technologies}
+During the preparation of this work, the authors used AI-assisted coding and editorial tools to format LaTeX tables and refine manuscript prose. After using these tools, the authors reviewed and edited the content as needed and take full responsibility for the content of the published article.
+
+\bibliographystyle{elsarticle-harv}
+\bibliography{references}
+
+\end{document}

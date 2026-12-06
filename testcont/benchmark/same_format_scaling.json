@@ -1,0 +1,52 @@
+{
+  "format": "PNG",
+  "trials_per_size": 5,
+  "results": [
+    {
+      "target_mb": 1,
+      "actual_mb": 1.06,
+      "mean_ms": 972.41,
+      "median_ms": 353.2,
+      "sd_ms": 1394.23,
+      "dimensions": "591x591",
+      "compress_level": 1,
+      "content": "synthetic_uniform_random_rgb"
+    },
+    {
+      "target_mb": 5,
+      "actual_mb": 5.27,
+      "mean_ms": 1622.29,
+      "median_ms": 1615.59,
+      "sd_ms": 14.79,
+      "dimensions": "1321x1321",
+      "compress_level": 1,
+      "content": "synthetic_uniform_random_rgb"
+    },
+    {
+      "target_mb": 10,
+      "actual_mb": 10.55,
+      "mean_ms": 2740.6,
+      "median_ms": 318.43,
+      "sd_ms": 5514.52,
+      "dimensions": "1869x1869",
+      "compress_level": 1,
+      "content": "synthetic_uniform_random_rgb"
+    },
+    {
+      "target_mb": 25,
+      "actual_mb": 26.38,
+      "mean_ms": 552.54,
+      "median_ms": 534.39,
+      "sd_ms": 57.33,
+      "dimensions": "2956x2956",
+      "compress_level": 1,
+      "content": "synthetic_uniform_random_rgb"
+    }
+  ],
+  "stages_included": [
+    "PNG decoding",
+    "CRC-32/chunk forensic extraction",
+    "SHA-256 hashing",
+    "Ed25519+ML-DSA-65 create_record signing"
+  ]
+}

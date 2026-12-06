@@ -1,0 +1,173 @@
+{
+  "columbia": {
+    "dataset": "Columbia Uncompressed",
+    "full_corpus": {
+      "fpr": 0.0,
+      "precision": 1.0,
+      "recall": 0.9889,
+      "f1_score": 0.9944,
+      "threshold_0_50": {
+        "fpr": 0.0,
+        "precision": 1.0,
+        "recall": 0.9889,
+        "f1_score": 0.9944
+      },
+      "roc_auc": 0.9999,
+      "pr_auc": 0.9944,
+      "eer": 0.0055,
+      "n_total": 363,
+      "n_authentic": 183,
+      "n_tampered": 180
+    },
+    "heldout_20pct": {
+      "fpr": 0.0,
+      "precision": 1.0,
+      "recall": 0.9722,
+      "f1_score": 0.9859,
+      "threshold_0_50": {
+        "fpr": 0.0,
+        "precision": 1.0,
+        "recall": 0.9722,
+        "f1_score": 0.9859
+      },
+      "roc_auc": 0.9985,
+      "pr_auc": 0.9707,
+      "eer": 0.0274,
+      "n_total": 73,
+      "n_authentic": 37,
+      "n_tampered": 36
+    },
+    "elapsed_sec": 28.39,
+    "recompression_q75_authentic": {
+      "n": 183,
+      "false_positives": 0,
+      "fpr": 0.0,
+      "specificity_retention": 1.0
+    }
+  },
+  "casia": {
+    "dataset": "CASIA v1.0 (Full 1,720 Images)",
+    "full_corpus": {
+      "fpr": 0.0013,
+      "precision": 0.9976,
+      "recall": 0.45,
+      "f1_score": 0.6202,
+      "threshold_0_50": {
+        "fpr": 0.0037,
+        "precision": 0.9941,
+        "recall": 0.5478,
+        "f1_score": 0.7064
+      },
+      "roc_auc": 0.8579,
+      "pr_auc": 0.9052,
+      "eer": 0.2117,
+      "n_total": 1720,
+      "n_authentic": 800,
+      "n_tampered": 920
+    },
+    "heldout_20pct": {
+      "fpr": 0.0,
+      "precision": 1.0,
+      "recall": 0.4402,
+      "f1_score": 0.6113,
+      "threshold_0_50": {
+        "fpr": 0.0063,
+        "precision": 0.9899,
+        "recall": 0.5326,
+        "f1_score": 0.6926
+      },
+      "roc_auc": 0.8634,
+      "pr_auc": 0.9054,
+      "eer": 0.2041,
+      "n_total": 344,
+      "n_authentic": 160,
+      "n_tampered": 184
+    },
+    "elapsed_sec": 93.49
+  },
+  "bossbase": {
+    "n_total": 2750,
+    "accuracy": 0.6578,
+    "precision": 0.8674,
+    "recall_detection_rate": 0.5457,
+    "f1": 0.6699,
+    "fpr": 0.146,
+    "roc_auc": 0.7962,
+    "pr_auc": 0.8727,
+    "eer": 0.2929,
+    "tp": 955,
+    "fp": 146,
+    "tn": 854,
+    "fn": 795,
+    "dataset": "BOSSbase 1.01 (WOW + S-UNIWARD 0.4 bpp, 256x256)",
+    "n_cover": 1000,
+    "n_stego": 1750,
+    "n_suniward": 750,
+    "n_wow": 1000,
+    "suniward_detection_rate": 0.6067,
+    "wow_detection_rate": 0.5,
+    "heldout_20pct": {
+      "n_total": 550,
+      "accuracy": 0.6436,
+      "precision": 0.8532,
+      "recall_detection_rate": 0.5314,
+      "f1": 0.6549,
+      "fpr": 0.16,
+      "roc_auc": 0.7763,
+      "pr_auc": 0.8588,
+      "eer": 0.3032,
+      "tp": 186,
+      "fp": 32,
+      "tn": 168,
+      "fn": 164
+    },
+    "elapsed_sec": 85.88,
+    "paired_adaptive_04bpp_heldout": {
+      "n_total": 800,
+      "accuracy": 0.8612,
+      "precision": 0.8108,
+      "recall_detection_rate": 0.9425,
+      "fpr": 0.22,
+      "roc_auc": 0.9622,
+      "pr_auc": 0.9623,
+      "eer": 0.1187
+    }
+  },
+  "squad2": {
+    "dataset": "SQuAD 2.0 Validation (Unique Contexts)",
+    "n_total_pairs": 1000,
+    "n_benign_controls": 500,
+    "n_semantic_tampered": 500,
+    "accuracy": 1.0,
+    "precision": 1.0,
+    "recall_detection_rate": 1.0,
+    "f1": 1.0,
+    "fpr": 0.0,
+    "tampered_risk_distribution": {
+      "CRITICAL": 500
+    },
+    "mutation_breakdown": {
+      "negation": {
+        "total": 311,
+        "detected": 311
+      },
+      "numeric": {
+        "total": 104,
+        "detected": 104
+      },
+      "fallback_critical": {
+        "total": 20,
+        "detected": 20
+      },
+      "polarity": {
+        "total": 65,
+        "detected": 65
+      }
+    },
+    "tp": 500,
+    "fp": 0,
+    "tn": 500,
+    "fn": 0,
+    "elapsed_sec": 0.48
+  }
+}

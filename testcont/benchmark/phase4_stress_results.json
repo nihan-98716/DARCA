@@ -1,0 +1,103 @@
+{
+  "recompression_sweep": [
+    {
+      "quality": 30,
+      "recall": 1.0,
+      "recall_ci95": 0.0002,
+      "fpr": 0.17,
+      "mean_tamp_prob": 0.991
+    },
+    {
+      "quality": 40,
+      "recall": 1.0,
+      "recall_ci95": 0.0002,
+      "fpr": 0.09,
+      "mean_tamp_prob": 0.9909
+    },
+    {
+      "quality": 50,
+      "recall": 0.99,
+      "recall_ci95": 0.0195,
+      "fpr": 0.02,
+      "mean_tamp_prob": 0.9838
+    },
+    {
+      "quality": 60,
+      "recall": 0.99,
+      "recall_ci95": 0.0195,
+      "fpr": 0.0,
+      "mean_tamp_prob": 0.9817
+    },
+    {
+      "quality": 70,
+      "recall": 0.99,
+      "recall_ci95": 0.0195,
+      "fpr": 0.0,
+      "mean_tamp_prob": 0.9837
+    },
+    {
+      "quality": 75,
+      "recall": 0.99,
+      "recall_ci95": 0.0195,
+      "fpr": 0.0,
+      "mean_tamp_prob": 0.9813
+    },
+    {
+      "quality": 80,
+      "recall": 0.99,
+      "recall_ci95": 0.0195,
+      "fpr": 0.0,
+      "mean_tamp_prob": 0.9808
+    },
+    {
+      "quality": 90,
+      "recall": 0.99,
+      "recall_ci95": 0.0195,
+      "fpr": 0.0,
+      "mean_tamp_prob": 0.9819
+    },
+    {
+      "quality": 100,
+      "recall": 0.99,
+      "recall_ci95": 0.0195,
+      "fpr": 0.0,
+      "mean_tamp_prob": 0.9832
+    }
+  ],
+  "exif_stripping": {
+    "n": 100,
+    "orig_acc": 0.62,
+    "stripped_acc": 0.62,
+    "acc_drop": 0.0,
+    "max_prob_diff": 0.0
+  },
+  "lsb_steganography": {
+    "bpp_0.10": {
+      "n_pairs": 150,
+      "detection_rate": 0.7067,
+      "cover_fpr": 0.08,
+      "mean_lsb_entropy": 0.9979
+    },
+    "bpp_0.20": {
+      "n_pairs": 150,
+      "detection_rate": 0.8933,
+      "cover_fpr": 0.08,
+      "mean_lsb_entropy": 0.9983
+    },
+    "bpp_0.40": {
+      "n_pairs": 150,
+      "detection_rate": 0.96,
+      "cover_fpr": 0.08,
+      "mean_lsb_entropy": 0.9991
+    }
+  },
+  "ai_lattice_perturbation": {
+    "n": 80,
+    "baseline_mu": 6.2635,
+    "baseline_sigma": 0.2603,
+    "perturbed_mean_mu": 6.315,
+    "mean_z_score": 0.2,
+    "pct_above_3sigma": 0.025
+  },
+  "elapsed_sec": 190.6
+}

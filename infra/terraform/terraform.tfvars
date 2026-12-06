@@ -1,0 +1,7 @@
+aws_region           = "ap-southeast-2"
+project_name         = "darca"
+db_password          = "Darca_Pr0d_Db_Secure_2026!"
+veritrace_master_key = "a8f3b9c4d2e1f07890abcdef1234567890abcdef1234567890abcdef12345678"
+darca_jwt_secret     = "f1e2d3c4b5a69788796a5b4c3d2e1f0a8f3b9c4d2e1f07890abcdef12345678"
+backend_image        = "055436158059.dkr.ecr.ap-southeast-2.amazonaws.com/darca-backend:v1"
+frontend_image       = "055436158059.dkr.ecr.ap-southeast-2.amazonaws.com/darca-frontend:v1"

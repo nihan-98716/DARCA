@@ -1,0 +1,54 @@
+{
+  "algorithms": {
+    "ed25519": {
+      "keygen_ms": 3.593,
+      "avg_sign_ms": 0.062,
+      "pubkey_serialized_bytes": 64,
+      "signature_bytes": 64,
+      "verify_chain_ms_by_hops": {
+        "10": 1.35,
+        "50": 6.48,
+        "100": 14.01,
+        "500": 67.41,
+        "1000": 114.04
+      }
+    },
+    "mldsa65": {
+      "keygen_ms": 17.839,
+      "avg_sign_ms": 1.133,
+      "pubkey_serialized_bytes": 3934,
+      "signature_bytes": 3309,
+      "verify_chain_ms_by_hops": {
+        "10": 1.89,
+        "50": 9.52,
+        "100": 18.32,
+        "500": 93.94,
+        "1000": 305.44
+      }
+    },
+    "hybrid": {
+      "keygen_ms": 0.529,
+      "avg_sign_ms": 1.008,
+      "pubkey_serialized_bytes": 4036,
+      "signature_bytes": 3373,
+      "verify_chain_ms_by_hops": {
+        "10": 9.42,
+        "50": 84.03,
+        "100": 100.38,
+        "500": 407.15,
+        "1000": 877.46
+      }
+    }
+  },
+  "argon2id": {
+    "memory_kib": 65536,
+    "iterations": 3,
+    "lanes": 4,
+    "derive_kek_ms": 372.63
+  },
+  "checkpoints": {
+    "record_count": 1000,
+    "create_ms": 61.11,
+    "verify_ms": 4.22
+  }
+}

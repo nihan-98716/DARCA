@@ -1,0 +1,43 @@
+{
+  "trials": 50,
+  "algorithms": {
+    "ed25519": {
+      "keygen_mean_ms": 0.036,
+      "keygen_std_ms": 0.002,
+      "sign_mean_ms": 0.045,
+      "sign_std_ms": 0.003,
+      "raw_pubkey_bytes": 32,
+      "serialized_pubkey_bytes": 64,
+      "raw_signature_bytes": 64
+    },
+    "mldsa65": {
+      "keygen_mean_ms": 0.194,
+      "keygen_std_ms": 0.011,
+      "sign_mean_ms": 1.008,
+      "sign_std_ms": 0.607,
+      "raw_pubkey_bytes": 1952,
+      "serialized_pubkey_bytes": 3934,
+      "raw_signature_bytes": 3309
+    },
+    "hybrid": {
+      "keygen_mean_ms": 0.235,
+      "keygen_std_ms": 0.017,
+      "sign_mean_ms": 0.933,
+      "sign_std_ms": 0.482,
+      "raw_pubkey_bytes": 1984,
+      "serialized_pubkey_bytes": 4036,
+      "raw_signature_bytes": 3373
+    }
+  },
+  "epoch_breakdown": {
+    "sig_only_o1_mean_ms": 0.145,
+    "sig_only_o1_std_ms": 0.037,
+    "full_audit_by_hops_ms": {
+      "1": 0.48,
+      "10": 0.66,
+      "100": 0.58,
+      "1000": 1.51,
+      "10000": 10.87
+    }
+  }
+}

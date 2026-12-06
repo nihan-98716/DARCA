@@ -1,0 +1,29 @@
+{
+  "dataset": "adversarial_robustness_suite",
+  "total_samples": 140,
+  "roc_auc": 0.816,
+  "pr_auc": 0.8617,
+  "eer": 0.3146,
+  "threshold_0_50": {
+    "fpr": 0.9667,
+    "precision": 0.5797,
+    "recall": 1.0,
+    "f1_score": 0.7339
+  },
+  "threshold_0_75": {
+    "fpr": 0.2,
+    "precision": 0.7966,
+    "recall": 0.5875,
+    "f1_score": 0.6763
+  },
+  "threshold_0_90": {
+    "fpr": 0.0,
+    "precision": 1.0,
+    "recall": 0.5,
+    "f1_score": 0.6667
+  },
+  "robustness_conditions": {
+    "social_media_recompressed_splicing_recall_0_50": 1.0,
+    "ai_lattice_perturbation_recall_0_50": 1.0
+  }
+}

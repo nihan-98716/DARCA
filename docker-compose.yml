@@ -1,0 +1,83 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: darca-postgres
+    profiles: ["postgres"]
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: darca
+      POSTGRES_USER: darca
+      POSTGRES_PASSWORD: ${DARCA_DB_PASSWORD:-darca_local_pg_2026}
+    ports:
+      - "5432:5432"
+    volumes:
+      - darca_pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U darca"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: darca-backend
+    restart: unless-stopped
+    environment:
+      DARCA_ENV: production
+      VERITRACE_MASTER_KEY: ${VERITRACE_MASTER_KEY:?Set VERITRACE_MASTER_KEY in .env or shell}
+      DARCA_JWT_SECRET: ${DARCA_JWT_SECRET:-change_me_in_production}
+      DARCA_ENABLE_RESET: ${DARCA_ENABLE_RESET:-false}
+      DARCA_MAX_UPLOAD_MB: ${DARCA_MAX_UPLOAD_MB:-50}
+      DARCA_CORS_ORIGINS: ${DARCA_CORS_ORIGINS:-http://localhost:5500,http://localhost}
+      DARCA_DB_PATH: /data/db/veritrace.db
+      DATABASE_URL: ${DATABASE_URL:-}
+      DARCA_UPLOAD_DIR: /data/uploads
+      DARCA_CHECKPOINT_DIR: /data/checkpoints
+    volumes:
+      - darca_db:/data/db
+      - darca_uploads:/data/uploads
+      - darca_checkpoints:/data/checkpoints
+    ports:
+      - "5000:5000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/api/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  worker:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: darca-worker
+    profiles: ["aws-worker"]
+    command: ["python", "worker_consumer.py"]
+    environment:
+      DARCA_ENV: production
+      VERITRACE_MASTER_KEY: ${VERITRACE_MASTER_KEY:?Set VERITRACE_MASTER_KEY in .env or shell}
+      DATABASE_URL: ${DATABASE_URL:-}
+      DARCA_SQS_QUEUE_URL: ${DARCA_SQS_QUEUE_URL:-}
+    depends_on:
+      backend:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ./frontend-react
+      dockerfile: Dockerfile
+    container_name: darca-frontend
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "5500:80"
+
+volumes:
+  darca_db:
+  darca_uploads:
+  darca_checkpoints:
+  darca_pg:
