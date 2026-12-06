@@ -1,7 +1,7 @@
 # Security Policy — DARCA
 
 ## Supported Version
-This repository accompanies the *Forensic Science International: Digital Investigation* (FSI:DI) manuscript for **DARCA** (*Digital Artifact & Records Custody Architecture*).
+This repository contains the implementation of **DARCA** (*Digital Artifact & Records Custody Architecture*).
 
 ## Cryptographic & Custody Security Architecture
 - **Event Signatures**: Dual independent **Ed25519 (RFC 8032)** + **NIST FIPS 204 ML-DSA-65** signatures over canonical SHA-256 event digests (`security/crypto_engine.py`).
