@@ -1,4 +1,4 @@
-# DARC-X / VeriTrace: RBAC & Cloud Deployment Architecture Plan
+# DARC-X / DARCA: RBAC & Cloud Deployment Architecture Plan
 
 **Target State**: Multi-Tenant, Role-Based Access Control (RBAC) Digital Forensics & Chain-of-Custody Platform  
 **Deployment Model**: Containerized Cloud-Native (AWS ECS/EKS, GCP Cloud Run/GKE, or Azure Container Apps)
@@ -32,7 +32,7 @@
 ## 2. Database & Storage Migration (SQLite -> Cloud-Native)
 
 ### 2.1 Relational Database (PostgreSQL 16+)
-Migrate `backend/db.py` from SQLite (`veritrace.db`) to **Managed PostgreSQL** (RDS / Cloud SQL) using SQLAlchemy + Alembic migrations:
+Migrate `backend/db.py` from SQLite (`darca.db (legacy: veritrace.db)`) to **Managed PostgreSQL** (RDS / Cloud SQL) using SQLAlchemy + Alembic migrations:
 - Add `organizations` table (`id`, `name`, `created_at`).
 - Extend `users` table with `org_id`, `email` (unique), `role`, `auth_subject`, `mfa_enabled`, `created_at`.
 - Add `cases` and `case_assignments` tables (`case_id`, `user_id`, `case_role`) for object-level authorization on `files`.

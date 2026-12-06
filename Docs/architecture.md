@@ -1,6 +1,6 @@
-# VERITRACE — System Architecture
+# DARCA — System Architecture
 
-VERITRACE is a cryptographic chain-of-custody platform that gives digital files a verifiable identity and records every custody action in a signed, hash-linked ledger.
+DARCA is a cryptographic chain-of-custody platform that gives digital files a verifiable identity and records every custody action in a signed, hash-linked ledger.
 
 ```mermaid
 flowchart LR
@@ -16,7 +16,7 @@ flowchart LR
     %% =========================
 
     subgraph FRONTEND["🖥️ PRESENTATION LAYER"]
-        UI["VERITRACE WEB APP<br/><br/>Register • Upload<br/>Custody Timeline • Verify"]
+        UI["DARCA WEB APP<br/><br/>Register • Upload<br/>Custody Timeline • Verify"]
     end
 
     %% =========================
@@ -124,13 +124,13 @@ flowchart LR
     UNKNOWN --> UI
 ```
 
-## 🔐 How VERITRACE Works
+## 🔐 How DARCA Works
 
 1. **Register** — A custodian receives an Ed25519 cryptographic identity.
 2. **Create** — The uploaded file is SHA-256 hashed and recorded in a signed `CREATE` record.
 3. **Track** — Every `TRANSFER` or `MODIFY` action creates another signed record linked to the previous record using `prev_record_hash`.
 4. **Verify** — The current file is hashed again and the entire custody chain is replayed. Every signature and hash link is validated.
-5. **Verdict** — VERITRACE returns:
+5. **Verdict** — DARCA returns:
    - 🟢 **VERIFIED** — the file and custody chain are consistent.
    - 🔴 **TAMPERED** — a cryptographic inconsistency is detected and the broken hop is identified.
    - ⚪ **UNKNOWN PROVENANCE** — no registered custody history exists.

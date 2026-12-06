@@ -1,8 +1,8 @@
-# VERITRACE — Database Schema
+# DARCA — Database Schema
 
 ## SQLite Database (`backend/db.py`)
 
-VERITRACE uses SQLite as its database. The database stores users, registered files, and the cryptographically linked ledger records.
+DARCA uses SQLite as its database. The database stores users, registered files, and the cryptographically linked ledger records.
 
 ```python
 import sqlite3
@@ -10,7 +10,7 @@ import os
 
 DB_PATH = os.path.join(
     os.path.dirname(__file__),
-    "veritrace.db"
+    "darca.db (legacy: veritrace.db)"
 )
 
 SCHEMA = """
@@ -91,7 +91,7 @@ users
 
 ## 2. `files` Table
 
-Stores information about every file registered in VERITRACE.
+Stores information about every file registered in DARCA.
 
 | Column | Type | Description |
 |---|---|---|
@@ -272,7 +272,7 @@ This executes the schema and creates the tables if they do not already exist.
 The SQLite database file is:
 
 ```text
-backend/veritrace.db
+backend/darca.db (legacy: veritrace.db)
 ```
 
 The database requires no separate database server, making it suitable for the hackathon MVP.

@@ -1,6 +1,6 @@
-# VeriTrace: Strategic Architectural & Innovation Roadmap
+# DARCA: Strategic Architectural & Innovation Roadmap
 
-This document outlines high-impact architectural enhancements, advanced cybersecurity hardening measures, and cutting-edge innovations for transitioning **VeriTrace** from an MVP into an enterprise-grade, standard-compliant provenance platform.
+This document outlines high-impact architectural enhancements, advanced cybersecurity hardening measures, and cutting-edge innovations for transitioning **DARCA** from an MVP into an enterprise-grade, standard-compliant provenance platform.
 
 ---
 
@@ -33,7 +33,7 @@ This document outlines high-impact architectural enhancements, advanced cybersec
   * **Decentralized Roughtime Beacons**: Incorporate Google/Cloudflare Roughtime signatures into record metadata to prove records were created within a cryptographically bounded temporal window without relying on local clock veracity.
 
 ### 1.3. Public Witnessing & Immutable Transparency Logs (Sigstore / Rekor)
-* **Current State**: Ledger records reside solely in a centralized SQLite database (`veritrace.db`).
+* **Current State**: Ledger records reside solely in a centralized SQLite database (`darca.db (legacy: veritrace.db)`).
 * **Production Risk**: A malicious database operator could rewrite the entire database history and compute a new valid chain.
 * **Proposed Enhancement**:
   * **Append-Only Merkle Transparency Logs**: Submit periodic ledger checkpoints or individual record hashes to a public append-only log (such as Sigstore's Rekor or an internal Trillian log).
@@ -72,7 +72,7 @@ This document outlines high-impact architectural enhancements, advanced cybersec
 * **Vision**: Seamless interoperability with the global standard adopted by Adobe, Nikon, Sony, Leica, Microsoft, and Google.
 * **Implementation Plan**:
   * Implement JUMBF (JPEG Universal Metadata Box Format) embedding directly into the binary containers of verified images, video, and audio files.
-  * Ensure VeriTrace manifests can be read by native C2PA inspectors (such as `contentauthenticity.org` and web browser extensions).
+  * Ensure DARCA manifests can be read by native C2PA inspectors (such as `contentauthenticity.org` and web browser extensions).
   * Enable **Hardware-Assisted Ingestion**: Ingest photos directly signed by camera firmware (C2PA-enabled cameras from Sony and Leica).
 
 ### 2.2. Multi-Modal AI & Deepfake Forensic Pipeline
@@ -123,7 +123,7 @@ flowchart TD
         User -->|Authenticates| Hardware
     end
 
-    subgraph Core ["VeriTrace Trust Engine"]
+    subgraph Core ["DARCA Trust Engine"]
         Ingest[Document / Media Ingestion]
         Merkle[Granular Merkle Segmenter]
         NLP[Semantic NLP Risk Scorer]

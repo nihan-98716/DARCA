@@ -103,7 +103,7 @@ The initial implementation successfully demonstrates that:
 
 At this stage, the basic security requirement is satisfied using RSA.
 
-However, as we extend VERITRACE to support **multiple custody records** such as CREATE, TRANSFER, and MODIFY, every record may require its own digital signature. This increases the importance of key size, signature size, signing speed, verification speed, and storage efficiency.
+However, as we extend DARCA to support **multiple custody records** such as CREATE, TRANSFER, and MODIFY, every record may require its own digital signature. This increases the importance of key size, signature size, signing speed, verification speed, and storage efficiency.
 
 Therefore, after completing and evaluating the RSA implementation, we will investigate modern digital signature algorithms.
 
@@ -137,7 +137,7 @@ Ed25519 Private Key
 Digital Signature
 ```
 
-The reason for this change is not that RSA is insecure. **RSA is our initial working implementation.** We are introducing Ed25519 because it provides a more compact and efficient signature mechanism that is better suited to VERITRACE's future design involving many signed custody records.
+The reason for this change is not that RSA is insecure. **RSA is our initial working implementation.** We are introducing Ed25519 because it provides a more compact and efficient signature mechanism that is better suited to DARCA's future design involving many signed custody records.
 
 SHA-256 will remain unchanged because it performs a different role:
 

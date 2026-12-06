@@ -1,4 +1,4 @@
-# VERITRACE — Backend API
+# DARCA — Backend API
 
 ## Backend API (`backend/app.py`)
 

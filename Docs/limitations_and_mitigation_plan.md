@@ -10,7 +10,7 @@
 
 ## 1. Executive Summary & Verification Matrix
 
-During the rigorous evaluation of DARC-X, seven fundamental limitations and operational assumptions were audited against the production codebase and live SQLite ledger. An experimental validation suite was executed non-destructively against the backend database (`veritrace.db`) and security engines (`crypto_engine.py`, `frequency_forensics.py`, `ela.py`, `document_forensics.py`).
+During the rigorous evaluation of DARC-X, seven fundamental limitations and operational assumptions were audited against the production codebase and live SQLite ledger. An experimental validation suite was executed non-destructively against the backend database (`darca.db (legacy: veritrace.db)`) and security engines (`crypto_engine.py`, `frequency_forensics.py`, `ela.py`, `document_forensics.py`).
 
 The evaluation establishes a clear division between **solvable engineering vulnerabilities** (which can be mitigated through architectural additions) and **intrinsic forensic/legal boundaries** (which must be retained, formalized, and defended).
 
@@ -18,12 +18,12 @@ The evaluation establishes a clear division between **solvable engineering vulne
 
 | # | Limitation / Operational Assumption | Empirical Status | Live System Findings | Classification | Target Resolution |
 | :- | :--- | :--- | :--- | :--- | :--- |
-| **1** | Centralized application architecture rather than distributed blockchain | **Confirmed** | Single SQLite database (`veritrace.db`). No external witness log or distributed anchoring. | **Solvable** | Detached, digitally signed ledger checkpoints & external TSA anchoring. |
+| **1** | Centralized application architecture rather than distributed blockchain | **Confirmed** | Single SQLite database (`darca.db (legacy: veritrace.db)`). No external witness log or distributed anchoring. | **Solvable** | Detached, digitally signed ledger checkpoints & external TSA anchoring. |
 | **2** | ELA and DCT-based steganalysis initially support only JPEG images | **Confirmed** | `ela.py` forces all images through JPEG recompression (`quality=90`), creating false quantization artifacts on lossless PNG/TIFF. | **Solvable** | Format-aware forensic dispatcher with format-specific analysis modules. |
 | **3** | ELA and DCT findings are indicators for examination, not definitive proof | **Confirmed** | Hardcoded heuristics (`z > 2.8`, `peaks > 4.5*std`). Natural high-frequency textures trigger false positives without calibrated F1/ROC scores. | **Solvable** | Statistical calibration model $P(\text{Tamper}\mid X)$ and benchmark evaluation. |
 | **4** | System cannot identify an unknown person who modified a file outside workflow | **Confirmed** | System flags binary `HASH_MISMATCH` between genesis and current file, but file metadata alone cannot attribute offline edits. | **Intrinsic Boundary** | Authenticate registered internal custody; formalize scope boundary for external edits. |
 | **5** | Private-key security depends on user protection and server isolation | **Confirmed** | Server stores private keys in `users.private_key` under a server-wide master key. No individual user passphrase (PBKDF2/Argon2id) is enforced. | **Solvable** | Client-side passphrase KDF (Argon2id), encrypted PKCS#8 storage, and key revocation logic. |
-| **6** | Compromised database or rollback attack requires external anchoring | **Confirmed** | Restoring an older `veritrace.db` preserves internal hash-linkage. The system has no detached reference to detect dropped blocks. | **Solvable** | Detached signed epoch checkpoints verified on startup and audit. |
+| **6** | Compromised database or rollback attack requires external anchoring | **Confirmed** | Restoring an older `darca.db (legacy: veritrace.db)` preserves internal hash-linkage. The system has no detached reference to detect dropped blocks. | **Solvable** | Detached signed epoch checkpoints verified on startup and audit. |
 | **7** | System cannot independently guarantee legal admissibility | **Confirmed** | System generates raw JSON telemetry without court-admissible attestation blocks, tool manifests, or ISO/IEC 27037 audit packages. | **Intrinsic Boundary** | Automated generation of reproducible, audit-ready forensic dossiers (PDF/A). |
 
 ---
@@ -46,10 +46,10 @@ CREATE TABLE IF NOT EXISTS ledger_records (
     signature TEXT NOT NULL
 );
 ```
-Each block points to `prev_record_hash`. However, because the entire ledger is self-contained within a single SQLite file (`veritrace.db`), an attacker possessing host-level access can perform a **Rollback Attack**:
+Each block points to `prev_record_hash`. However, because the entire ledger is self-contained within a single SQLite file (`darca.db (legacy: veritrace.db)`), an attacker possessing host-level access can perform a **Rollback Attack**:
 1. At $T_0$, the database contains 100 blocks. Attacker takes a filesystem snapshot `backup.db`.
 2. At $T_1$, an investigator records a critical evidence tampering event at Block 101.
-3. At $T_2$, the attacker replaces `veritrace.db` with `backup.db`.
+3. At $T_2$, the attacker replaces `darca.db (legacy: veritrace.db)` with `backup.db`.
 4. When DARC-X restarts, it recalculates hashes across the 100 blocks. Because the hash chain within `backup.db` is unbroken, the system reports **100% Valid Integrity**, with zero detection of the dropped block.
 
 ---
@@ -91,7 +91,7 @@ splicing_detected = len(y_indices) > 6
 #### The Vulnerability
 In `backend/app.py`:
 - `PRIVATE_KEYS = {}` caches in-memory private key objects.
-- `_get_private_key()` decrypts user private keys using a server-wide `VERITRACE_MASTER_KEY` (which defaults to a hardcoded seed if unset).
+- `_get_private_key()` decrypts user private keys using a server-wide `DARCA_MASTER_KEY` (which defaults to a hardcoded seed if unset).
 - When a user performs an intake or custody transfer, the server automatically signs on their behalf without requiring the user's personal passphrase.
 - **Forensic Failure**:
   1. A host compromise exposes all custodian private keys simultaneously.
