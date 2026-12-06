@@ -390,7 +390,7 @@ A05 & Evidence object replacement & \texttt{verify\_offline.py} & \texttt{EVIDEN
 A06 & Disclosed Merkle leaf modification & \texttt{zk\_redaction.py} & \texttt{MERKLE\_ROOT\_MISMATCH} & 0.14 \\
 A07 & Merkle commitment tampering & \texttt{zk\_redaction.py} & \texttt{MERKLE\_PROOF\_INVALID} & 0.08 \\
 A08 & Checkpoint hybrid signature flip & \texttt{checkpoint\_engine.py} & \texttt{CHECKPOINT\_SIGNATURE\_INVALID} & 28.89 \\
-A09 & Public key substitution in bundle & \texttt{verify\_offline.py} & \texttt{SIGNATURE\_INVALID} & 230.92 \\
+A09 & Bundled public-key substitution (original-key signature retained) & \texttt{verify\_offline.py} & \texttt{SIGNATURE\_INVALID} & 230.92 \\
 A10 & Checkpoint rollback presentation & \texttt{checkpoint\_engine.py} & \texttt{CHECKPOINT\_ROLLBACK\_DETECTED} & 24.61 \\
 A11 & Malformed RFC 3161 TST bytes & \texttt{tsa\_client.py} & \texttt{TSA\_TOKEN\_INVALID} & 0.21 \\
 A12 & Disclosure metadata tampering & \texttt{zk\_redaction.py} & \texttt{DISCLOSURE\_METADATA\_MISMATCH} & 0.10 \\
