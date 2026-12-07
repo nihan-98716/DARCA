@@ -1,0 +1,10 @@
+{
+  "model": "ConvNeXtMaskNet (FP32 ONNX, CPUExecutionProvider)",
+  "onnx_file_mb": 48.3,
+  "onnx_sha256": "5f8a706d520e67a7dfdbd5e53ca88f792cd9e0a20a60c2d188a2e3977175c4a1",
+  "pytorch_vs_onnx_prob_diff": 1.3e-06,
+  "trials": 10,
+  "tta_4view_cpu_mean_ms": 426.38,
+  "tta_4view_cpu_median_ms": 418.45,
+  "tta_4view_cpu_sd_ms": 34.41
+}

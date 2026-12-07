@@ -20,7 +20,9 @@ from scipy.ndimage import maximum_filter
 
 MODEL_PATH = os.path.join(os.path.dirname(__file__), "calibrator_model.json")
 GPU_MODEL_PATH = os.path.join(os.path.dirname(__file__), "gpu_forensic_convnext_model.pt")
+ONNX_MODEL_PATH = os.path.join(os.path.dirname(__file__), "convnext_masknet.onnx")
 _GPU_FORENSIC_CACHE = None
+_ONNX_FORENSIC_CACHE = None
 
 # Default calibrated weights (updated when benchmark training runs)
 DEFAULT_MODEL = {
@@ -503,20 +505,112 @@ def predict_gpu_forensic_prob(image_bytes: bytes) -> Optional[float]:
     return prob
 
 
+def _preprocess_convnext_6ch(image_bytes: bytes) -> np.ndarray:
+    """Shared 256x256 RGB + Q=90 ELA 6-channel preprocessing for ConvNeXtMaskNet."""
+    img = Image.open(io.BytesIO(image_bytes)).convert("RGB")
+    if img.size != (256, 256):
+        img = img.resize((256, 256), Image.Resampling.BILINEAR)
+    buf = io.BytesIO()
+    img.save(buf, "JPEG", quality=90)
+    buf.seek(0)
+    resaved = Image.open(buf).convert("RGB")
+    ela = np.asarray(ImageChops.difference(img, resaved), dtype=np.float32)
+    ela_norm = np.clip((ela - float(np.mean(ela))) / (float(np.std(ela)) + 1e-4), -3.0, 3.0) / 3.0
+    rgb = np.asarray(img, dtype=np.float32) / 255.0
+    return np.concatenate([rgb, ela_norm], axis=2).transpose(2, 0, 1)[None, ...].astype(np.float32)
+
+
+def predict_onnx_forensic_prob(image_bytes: bytes) -> Optional[float]:
+    """
+    Runs ConvNeXtMaskNet via ONNX Runtime (CPUExecutionProvider) with 4-view TTA
+    and Top-K=300 pooling for production CPU deployments without PyTorch/CUDA.
+    """
+    global _ONNX_FORENSIC_CACHE
+    if not os.path.exists(ONNX_MODEL_PATH):
+        return None
+    try:
+        import onnxruntime as ort
+    except ImportError:
+        return None
+
+    if _ONNX_FORENSIC_CACHE is None:
+        sess = ort.InferenceSession(ONNX_MODEL_PATH, providers=["CPUExecutionProvider"])
+        with open(ONNX_MODEL_PATH, "rb") as f:
+            import hashlib
+            model_sha = hashlib.sha256(f.read()).hexdigest()
+        _ONNX_FORENSIC_CACHE = (sess, model_sha)
+
+    sess, _ = _ONNX_FORENSIC_CACHE
+    arr6 = _preprocess_convnext_6ch(image_bytes)
+    m1 = sess.run(["mask_logits"], {"x6": arr6})[0]
+    m2 = sess.run(["mask_logits"], {"x6": np.flip(arr6, axis=3).copy()})[0]
+    m3 = sess.run(["mask_logits"], {"x6": np.flip(arr6, axis=2).copy()})[0]
+    m4 = sess.run(["mask_logits"], {"x6": np.flip(arr6, axis=(2, 3)).copy()})[0]
+    m_avg = 0.25 * (m1 + np.flip(m2, axis=2) + np.flip(m3, axis=1) + np.flip(m4, axis=(1, 2)))
+    flat = m_avg.reshape(-1)
+    topk = np.partition(flat, -300)[-300:]
+    logit = float(np.mean(topk))
+    return float(1.0 / (1.0 + math.exp(-max(-50.0, min(50.0, logit)))))
+
+
+def build_analysis_provenance(
+    evidence_sha256: str,
+    triage_score: float,
+    triage_tier: str,
+    backend_engine: str,
+    model_path: str = ONNX_MODEL_PATH,
+) -> Dict[str, Any]:
+    """Builds a signed-ready provenance record binding triage output to model & config."""
+    import hashlib
+    import uuid
+    from datetime import datetime, timezone
+
+    model_sha = "unavailable"
+    if os.path.exists(model_path):
+        with open(model_path, "rb") as f:
+            model_sha = hashlib.sha256(f.read()).hexdigest()
+    return {
+        "evidence_sha256": evidence_sha256,
+        "analysis_event_id": str(uuid.uuid4()),
+        "model_name": "ConvNeXtMaskNet" if "onnx" in backend_engine or "torch" in backend_engine else "StatisticalCalibrator",
+        "model_version": "convnext_masknet_fp32_v1",
+        "backend_engine": backend_engine,
+        "model_artifact_sha256": model_sha,
+        "preprocessing_config": {"input_size": [256, 256], "ela_jpeg_quality": 90, "tta_views": 4, "topk_pool": 300},
+        "threshold_config": {"moderate": 0.50, "high_confidence": 0.75},
+        "analysis_timestamp_utc": datetime.now(timezone.utc).isoformat(),
+        "triage_score": triage_score,
+        "triage_tier": triage_tier,
+        "examiner_review_status": "PENDING_HUMAN_REVIEW",
+        "is_heuristic_triage_only": True,
+    }
+
+
 def predict_calibrated_tamper(
     image_bytes: bytes,
     model_path: str = MODEL_PATH,
 ) -> Dict[str, Any]:
     """
-    Computes calibrated P(Tampered | x) with confidence tier and benchmark FPR/F1.
+    Computes uncalibrated ConvNeXtMaskNet score (ONNX CPU -> PyTorch -> statistical fallback)
+    with confidence tier, benchmark FPR/F1, and signed-ready analysis provenance.
     """
+    import hashlib
     feats = extract_forensic_features(image_bytes)
     model = load_calibrator_model(model_path)
-    gpu_prob = predict_gpu_forensic_prob(image_bytes)
-    if gpu_prob is not None:
-        prob = round(gpu_prob, 4)
+    ev_sha = hashlib.sha256(image_bytes).hexdigest()
+
+    onnx_prob = predict_onnx_forensic_prob(image_bytes)
+    if onnx_prob is not None:
+        prob = round(onnx_prob, 4)
+        engine_used = "onnxruntime_cpu"
     else:
-        prob = round(float(score_features_with_model([feats], model)[0]), 4)
+        gpu_prob = predict_gpu_forensic_prob(image_bytes)
+        if gpu_prob is not None:
+            prob = round(gpu_prob, 4)
+            engine_used = "pytorch_gpu_or_cpu"
+        else:
+            prob = round(float(score_features_with_model([feats], model)[0]), 4)
+            engine_used = "statistical_calibrator_fallback"
 
     if prob >= 0.75:
         tier = "HIGH_CONFIDENCE_INDICATOR"
@@ -528,6 +622,8 @@ def predict_calibrated_tamper(
         tier = "LOW_ANOMALY_BASELINE"
         m_ref = model["benchmark_metrics"]["threshold_0_50"]
 
+    provenance = build_analysis_provenance(ev_sha, prob, tier, engine_used)
+
     return {
         "indicator": "8x8 Block-DCT & Frequency Divergence",
         "feature_vector": {
@@ -537,6 +633,8 @@ def predict_calibrated_tamper(
         "anomaly_score": round(feats[0], 3),
         "calibrated_tamper_probability": prob,
         "confidence_tier": tier,
+        "backend_engine": engine_used,
+        "analysis_provenance": provenance,
         "benchmark_metrics": {
             "false_positive_rate": m_ref["fpr"],
             "precision": m_ref["precision"],
@@ -544,8 +642,8 @@ def predict_calibrated_tamper(
             "roc_auc": model["benchmark_metrics"]["roc_auc"],
         },
         "interpretation": (
-            f"Calibrated P(Tampered|x)={prob:.3f} ({tier}). "
+            f"Heuristic triage score={prob:.3f} ({tier}, engine={engine_used}). "
             f"Benchmark FPR={m_ref['fpr']:.3f}, F1={m_ref['f1_score']:.3f}. "
-            "Statistical indicator requiring human examiner review; not categorical proof."
+            "Decision-support indicator requiring human examiner review; not proof of manipulation."
         ),
     }
