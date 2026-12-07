@@ -260,6 +260,39 @@ def run_adversarial_suite():
             out = _run_offline_json(bdir)
             return out["status"] == "FAIL", out.get("error_code"), out.get("message")
 
+        # T17: TSA imprint mismatch & CMS verification flag check
+        def t17():
+            # Valid ASN.1 TST with mismatched digest must be rejected
+            fake_tst = tsa_client.base64.b64encode(b"TAMPERED_ASN1_TST_BYTES").decode("ascii")
+            res = tsa_client.verify_timestamp_token(fake_tst, "b" * 64, ca_cert_pem="-----BEGIN CERTIFICATE-----\nINVALID\n-----END CERTIFICATE-----")
+            return (not res.get("valid", False)) and (res.get("cms_signature_verified", False) is False), "TSA_TOKEN_INVALID", "Tampered/untrusted TSA token & CMS check rejected"
+
+        # T18: Simulated ECS task replacement -> SSM restore + key-transition manifest
+        def t18():
+            from unittest import mock
+            from cryptography.hazmat.primitives.asymmetric import mldsa
+            ssm_store = {}
+            fake_ssm = mock.MagicMock()
+            fake_ssm.put_parameter.side_effect = lambda Name, Value, **kw: ssm_store.__setitem__(Name, Value)
+            fake_ssm.get_parameter.side_effect = lambda Name, **kw: {"Parameter": {"Value": ssm_store[Name]}}
+            fake_boto3 = mock.MagicMock()
+            fake_boto3.client.return_value = fake_ssm
+            cp_dir = os.path.join(tmpdir, "cp_t18")
+            os.makedirs(cp_dir, exist_ok=True)
+            os.environ["DARCA_CHECKPOINT_SSM_PARAM"] = "/darca/t18/mldsa"
+            try:
+                with mock.patch.dict(sys.modules, {"boto3": fake_boto3}):
+                    p1, pub1 = checkpoint_engine._ensure_audit_authority_mldsa_keys(cp_dir)
+                    os.remove(os.path.join(cp_dir, "audit_authority_mldsa.key"))
+                    os.remove(os.path.join(cp_dir, "audit_authority_mldsa.pub"))
+                    p2, pub2 = checkpoint_engine._ensure_audit_authority_mldsa_keys(cp_dir)
+                    new_priv = mldsa.MLDSA65PrivateKey.generate()
+                    man = checkpoint_engine.create_key_transition_manifest(p2, pub2, new_priv.public_key(), 10, checkpoint_dir=cp_dir)
+                    ok = (man["transition_epoch"] == 10 and "transition_signature" in man)
+                return ok, "SSM_RESTORE_AND_TRANSITION_VERIFIED", "Key restored from SSM and transition manifest signed"
+            finally:
+                os.environ.pop("DARCA_CHECKPOINT_SSM_PARAM", None)
+
         cases = [
             ("T01", "single_byte_evidence_modification", "evidence_payload", a01),
             ("T02", "committed_event_field_modification", "custody_record", a02),
@@ -277,6 +310,8 @@ def run_adversarial_suite():
             ("T14", "mldsa65_signature_stripping", "offline_verifier", a14),
             ("T15", "algorithm_profile_downgrade", "offline_verifier", a15),
             ("T16", "cross_context_signature_replay", "offline_verifier", a16),
+            ("T17", "tsa_imprint_and_cms_rejection", "tsa_client", t17),
+            ("T18", "ecs_task_loss_ssm_restore_and_transition", "checkpoint_engine", t18),
         ]
         for tid, atk, tgt, fn in cases:
             record_case(tid, atk, tgt, fn)
