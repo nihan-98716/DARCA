@@ -47,11 +47,11 @@ Digital chain-of-custody systems must preserve integrity against future quantum 
 \end{graphicalabstract}
 
 \begin{highlights}
-\item Hybrid signatures: Ed25519+ML-DSA-65 (events); P-256/Ed25519+ML-DSA-65 (epochs).
-\item Blinded-leaf Merkle commitments verify redacted exhibits against the genesis root.
-\item S3 Object Lock \texttt{COMPLIANCE}, KMS P-256, and RFC 3161 TSA anchor epoch checkpoints.
-\item CASIA v1.0 zero-shot achieves 0.8579 ROC-AUC, with 99.76\% precision at $\tau=0.75$.
-\item 8-view D4-TTA SRNetBoss reaches 0.9660 ROC-AUC on custom gradient-adaptive LSB.
+\item Hybrid Ed25519 and ML-DSA-65 signatures protect custody events and epochs.
+\item Blinded Merkle commitments support verifiable redaction of evidence records.
+\item S3 Object Lock anchors signed custody checkpoints with RFC 3161 timestamps.
+\item Offline verification detected 12 tested custody-integrity mutations (0/10 FRR).
+\item Forensic triage provides supplementary pre-intake anomaly indicators.
 \end{highlights}
 
 \begin{keyword}
@@ -321,7 +321,6 @@ Table~\ref{tab:corpora} and Figure~\ref{fig:roc} report canonical triage metrics
     \item \textbf{CASIA v1.0 Zero-Shot ($N=1,720$)~\citep{dong2013casia}:} \texttt{ConvNeXtMaskNet} was trained on $12,560$ CASIA v2.0 images ($7,437$ authentic, $5,123$ tampered using the community binary ground-truth masks distributed in the IMDLBenCo/CASIAv2 benchmark release~\citep{imdlbenco_casia}; $54$ unreadable/corrupted files excluded from $12,614$) and evaluated zero-shot on $1,720$ CASIA v1.0 images ($800$ authentic, $920$ tampered; $1$ corrupted file excluded from $1,721$). It achieved $\text{ROC-AUC}=0.8579$ $[0.8400, 0.8750]$ and $\text{PR-AUC}=0.9063$ $[0.8923, 0.9187]$. At $\tau=0.75$, observed precision was $99.76\%$ ($\text{TP}=414, \text{FP}=1, \text{FN}=506, \text{TN}=799$, $0.13\%$ FPR, $45.00\%$ recall). At $1\%$ or $0.1\%$ real-world tampering prevalence, this $45.00\%$ sensitivity / $0.13\%$ FPR yields illustrative PPVs of $\approx 77.8\%$ and $\approx 25.7\%$, reinforcing its role as a triage aid.
     \item \textbf{Columbia Uncompressed ($N=73$ Held-Out vs.\ $N=363$ Full)~\citep{hsu2006columbia}:} On a single 20\% held-out split ($N=73$: $37$ authentic, $36$ tampered; seed $42$), \texttt{ConvNeXtMaskNet} achieved $\text{ROC-AUC}=1.0000$ $[1.0000, 1.0000]$, $\text{PR-AUC}=1.0000$ $[1.0000, 1.0000]$, $100.00\%$ precision (95\% Wilson CI: $[90.11\%, 100.00\%]$), $97.22\%$ recall ($[85.83\%, 99.51\%]$), and $0.00\%$ FPR ($[0.00\%, 9.41\%]$; $\text{TP}=35, \text{FP}=0, \text{FN}=1, \text{TN}=37$). Full-corpus metrics ($N=363$, including the $290$ training images) are reported separately in Table~\ref{tab:corpora} solely as an in-distribution reference ($\text{ROC-AUC}=0.9999$).
     \item \textbf{Custom Gradient-Adaptive LSB Embedding on BOSSbase Covers ($N=800$ images = $400$ pairs)~\citep{bas2011bossbase}:} On $400$ unseen cover--stego pairs from \texttt{train\_0.parquet} (disjoint from training), we generated stego images using custom $0.4\text{ bpp}$ gradient-adaptive LSB embedding (selecting the top $40\%$ highest-gradient pixels $|\nabla_x I| + |\nabla_y I|$ and replacing their LSBs with uniform pseudo-random bits). Using pair-level bootstrap resampling over the $400$ pairs, 8-view $D_4$-TTA \texttt{SRNetBoss} achieved $\text{ROC-AUC}=0.9660$ $[0.9548, 0.9763]$ and $\text{PR-AUC}=0.9700$ $[0.9605, 0.9784]$ ($\text{TP}=353, \text{FP}=32, \text{FN}=47, \text{TN}=368$, $88.25\%$ recall, $8.00\%$ FPR). On the external unpaired \texttt{italoaa} WOW+S-UNIWARD corpus~\citep{italoaa_bossbase} ($N=2,750$ full / $N=550$ held-out), it reached $0.8034$ / $0.7597$ ROC-AUC ($0.7824$ on `.10.pgm` vs.\ $0.7394$ on `.01.pgm`), reflecting the $\approx 50\%$ `.01.pgm` ($0.1\text{ bpp}$) mix and absence of paired covers.
-    \item \textbf{Auxiliary Synthetic NLP Drift Check (SQuAD 2.0, $N=1,000$ pairs)~\citep{rajpurkar2018squad2}:} As an auxiliary sanity check (not a forensic legal-document corpus), synthetic perturbations (entity name swaps, numeric/date shifts, and negation insertion) vs.\ unmodified SQuAD 2.0 passages yielded $100.0\%$ separation via rule-based Levenshtein/NER/cosine checks.
 \end{itemize}
 
 \begin{table}[htbp]
@@ -435,7 +434,7 @@ Several limitations affect the scope of the present implementation and the inter
     \item \textbf{External TSA Classical PKI:} While custody events and epoch checkpoints use hybrid Ed25519/P-256 + ML-DSA-65 signatures, external RFC 3161 TSA tokens still rely on classical X.509 PKI until public TSAs adopt post-quantum certificates.
     \item \textbf{Multi-Year Retention Renewal and Availability:} S3 Object Lock \texttt{COMPLIANCE} is configured for 365 days and automated retention-extension testing remains future work. Object Lock protects object-version integrity, whereas availability remains exposed to KMS key disabling until cross-account key replication is deployed.
     \item \textbf{Prevalence and Low-Payload Sensitivity:} At low real-world tampering prevalence (e.g., $\le 1\%$), even $0.13\%$ FPR produces substantial false-positive fractions, and LSB detection drops to $70.67\%$ at $0.10\text{ bpp}$.
-    \item \textbf{Dataset Domain Shift and Auxiliary NLP Scope:} CASIA v2.0 masks derive from community annotations, $80\%$ of Columbia was seen during training (making $N=73$ the true held-out split), and SQuAD 2.0 is an auxiliary synthetic proxy rather than a forensic legal-document corpus.
+    \item \textbf{Dataset Domain Shift:} CASIA v2.0 masks derive from community annotations, and $80\%$ of Columbia was seen during training (making $N=73$ the true held-out split).
     \item \textbf{Cloud CPU vs.\ Local GPU Gap:} Production ECS Fargate runs CPU-only statistical models; deploying \texttt{ConvNeXtMaskNet} and \texttt{SRNetBoss} in production requires GPU-enabled EC2/ECS instances.
     \item \textbf{Human Expert Authority:} DARCA provides decision-support triage only and never replaces qualified forensic examiner judgment or judicial admissibility review.
 \end{enumerate}
@@ -455,7 +454,7 @@ DARCA combines hybrid signatures for custody events and epoch checkpoints with i
 The authors declare that they have no known competing financial interests or personal relationships that could have appeared to influence the work reported in this paper.
 
 \section*{Data Availability}
-Public datasets (CASIA v1.0/v2.0, Columbia Uncompressed, SQuAD 2.0, BOSSbase 1.01) are available from their respective archives. All DARCA source code, evaluation scripts, model training configurations (\texttt{docs/model\_training\_config.md}), cryptographic test vectors, raw paired signing trials (\texttt{paired\_signing\_raw\_trials.json}), adversarial integrity results (\texttt{adversarial\_suite\_results.json}), offline verifier (\texttt{verify\_offline.py}), and prediction JSON outputs (\texttt{table1\_clean\_results.json}, \texttt{canonical\_table3\_fig6.json}, \texttt{phase4\_stress\_results.json}, \texttt{phase5\_phase6\_results.json}) with reproduction instructions are publicly available at \url{https://github.com/nihan-98716/DARCA}.
+Public datasets (CASIA v1.0/v2.0, Columbia Uncompressed, BOSSbase 1.01) are available from their respective archives. All DARCA source code, evaluation scripts, model training configurations (\texttt{docs/model\_training\_config.md}), cryptographic test vectors, raw paired signing trials (\texttt{paired\_signing\_raw\_trials.json}), adversarial integrity results (\texttt{adversarial\_suite\_results.json}), offline verifier (\texttt{verify\_offline.py}), and prediction JSON outputs (\texttt{table1\_clean\_results.json}, \texttt{canonical\_table3\_fig6.json}, \texttt{phase4\_stress\_results.json}, \texttt{phase5\_phase6\_results.json}) with reproduction instructions are publicly available at \url{https://github.com/nihan-98716/DARCA}.
 
 \section*{Declaration of Generative AI and AI-Assisted Technologies}
 During the preparation of this work, the authors used AI-assisted coding and editorial tools to format LaTeX tables and refine manuscript prose. After using these tools, the authors reviewed and edited the content as needed and take full responsibility for the content of the published article.
