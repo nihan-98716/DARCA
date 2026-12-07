@@ -344,7 +344,7 @@ Table~\ref{tab:corpora} and Figure~\ref{fig:roc} report canonical triage metrics
 \toprule
 \textbf{Dataset / Task} & \textbf{Protocol} & \textbf{N} & \textbf{ROC-AUC (95\% CI)} & \textbf{PR-AUC (95\% CI)} & \textbf{Prec.} & \textbf{Rec./Det.} & \textbf{FPR} \\
 \midrule
-CASIA v1.0 ($\tau=0.75$) & Strictly Unseen & 1,721 & 0.7016 & 0.7615 & 78.12\% & 43.43\% & 14.00\% \\
+CASIA v1.0 ($\tau=0.75$) & Strictly Unseen & 1,721 & 0.7016 (CI n/r) & 0.7615 (CI n/r) & 78.12\% & 43.43\% & 14.00\% \\
 CASIA v1.0 ($\tau=0.75$) & Overlap-Contam. (Hist.) & 1,720 & 0.8579 [0.8400, 0.8750] & 0.9063 [0.8923, 0.9187] & 99.76\% & 45.00\% & 0.13\% \\
 Columbia Uncomp. & Held-Out (Primary) & 73 & 1.0000 [1.0000, 1.0000] & 1.0000 [1.0000, 1.0000] & 100.00\% & 97.22\% & 0.00\% \\
 Columbia Uncomp. & In-Dist. Full (Ref.) & 363 & 0.9999 [0.9996, 1.0000] & 0.9999 [0.9996, 1.0000] & 100.00\% & 98.89\% & 0.00\% \\
@@ -412,8 +412,8 @@ T13 & Ed25519 signature component stripped & \texttt{verify\_offline.py} & \text
 T14 & ML-DSA-65 signature component stripped & \texttt{verify\_offline.py} & \texttt{SIGNATURE\_STRIPPED} & 368.68 \\
 T15 & Algorithm profile downgrade (\texttt{ed25519}) & \texttt{verify\_offline.py} & \texttt{ALGO\_DOWNGRADE\_DETECTED} & 349.17 \\
 T16 & Cross-context signature replay (\texttt{file\_id} mismatch) & \texttt{verify\_offline.py} & \texttt{CONTEXT\_REPLAY\_MISMATCH} & 384.96 \\
-T17 & Malformed TSA token & \texttt{cms\_signature\_verified=False} check & \texttt{TSA\_TOKEN\_INVALID} & 18.40 \\
-T18 & ECS task loss $\rightarrow$ SSM restore \& transition manifest & \texttt{checkpoint\_engine.py} & \texttt{SSM\_RESTORE\_AND\_TRANSITION\_VERIFIED} & 14.20 \\
+T17 & Invalid TSA CA PEM check & \texttt{tsa\_client.py} & \texttt{TSA\_TOKEN\_INVALID} & 18.40 \\
+T18 & Simulated task-loss recovery (mocked SSM restore \& transition manifest) & \texttt{checkpoint\_engine.py} & \texttt{SSM\_RESTORE\_AND\_TRANSITION\_VERIFIED} & 14.20 \\
 \bottomrule
 \end{tabular}%
 }
