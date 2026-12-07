@@ -124,13 +124,73 @@ def _ensure_audit_authority_mldsa_keys(checkpoint_dir: str):
             pub = mldsa.MLDSA65PublicKey.from_public_bytes(bytes.fromhex(f.read().strip()))
         return priv, pub
 
+    # Attempt restore from AWS SSM Parameter Store (Standard Tier) if configured
+    ssm_param = os.environ.get("DARCA_CHECKPOINT_SSM_PARAM", "").strip()
+    if ssm_param:
+        try:
+            import boto3
+            ssm = boto3.client("ssm", region_name=os.environ.get("AWS_REGION", "ap-southeast-2"))
+            resp = ssm.get_parameter(Name=ssm_param, WithDecryption=True)
+            blob = json.loads(resp["Parameter"]["Value"])
+            with open(priv_path, "w", encoding="utf-8") as f:
+                f.write(blob["seed_hex"])
+            with open(pub_path, "w", encoding="utf-8") as f:
+                f.write(blob["pub_hex"])
+            priv = mldsa.MLDSA65PrivateKey.from_seed_bytes(bytes.fromhex(blob["seed_hex"]))
+            pub = mldsa.MLDSA65PublicKey.from_public_bytes(bytes.fromhex(blob["pub_hex"]))
+            return priv, pub
+        except Exception:
+            pass
+
     priv = mldsa.MLDSA65PrivateKey.generate()
     pub = priv.public_key()
+    seed_hex = priv.private_bytes(encoding=serialization.Encoding.Raw, format=serialization.PrivateFormat.Raw, encryption_algorithm=serialization.NoEncryption()).hex()
+    pub_hex = pub.public_bytes(encoding=serialization.Encoding.Raw, format=serialization.PublicFormat.Raw).hex()
     with open(priv_path, "w", encoding="utf-8") as f:
-        f.write(priv.private_bytes(encoding=serialization.Encoding.Raw, format=serialization.PrivateFormat.Raw, encryption_algorithm=serialization.NoEncryption()).hex())
+        f.write(seed_hex)
     with open(pub_path, "w", encoding="utf-8") as f:
-        f.write(pub.public_bytes(encoding=serialization.Encoding.Raw, format=serialization.PublicFormat.Raw).hex())
+        f.write(pub_hex)
+    if ssm_param:
+        try:
+            import boto3
+            ssm = boto3.client("ssm", region_name=os.environ.get("AWS_REGION", "ap-southeast-2"))
+            ssm.put_parameter(Name=ssm_param, Value=json.dumps({"seed_hex": seed_hex, "pub_hex": pub_hex}), Type="SecureString", Overwrite=True)
+        except Exception:
+            pass
     return priv, pub
+
+
+def create_key_transition_manifest(
+    old_priv,
+    old_pub,
+    new_pub,
+    transition_epoch: int,
+    checkpoint_dir: str = DEFAULT_CHECKPOINT_DIR,
+    storage=None,
+) -> Dict[str, Any]:
+    """Creates and signs an authenticated ML-DSA-65 key-transition manifest."""
+    old_fp = hashlib.sha256(old_pub.public_bytes(serialization.Encoding.Raw, serialization.PublicFormat.Raw)).hexdigest()
+    new_fp = hashlib.sha256(new_pub.public_bytes(serialization.Encoding.Raw, serialization.PublicFormat.Raw)).hexdigest()
+    body = {
+        "manifest_type": "ML_DSA_65_KEY_TRANSITION",
+        "old_pubkey_sha256": old_fp,
+        "new_pubkey_sha256": new_fp,
+        "transition_epoch": transition_epoch,
+        "timestamp_utc": datetime.now(timezone.utc).isoformat(),
+    }
+    msg = canonical_json_bytes(body)
+    body["transition_signature"] = old_priv.sign(msg).hex()
+    fname = f"key_transition_epoch_{transition_epoch}.json"
+    out_path = os.path.join(checkpoint_dir, fname)
+    payload = canonical_json_bytes(body)
+    with open(out_path, "wb") as f:
+        f.write(payload)
+    if storage is not None:
+        try:
+            storage.save_worm_checkpoint(fname, payload)
+        except Exception:
+            pass
+    return body
 
 
 _PUBKEY_CACHE: Dict[str, Tuple[int, int, Ed25519PublicKey]] = {}

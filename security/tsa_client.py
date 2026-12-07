@@ -155,7 +155,7 @@ def request_timestamp_token(data_hash_hex: str, tsa_urls: Optional[List[str]] = 
     }
 
 
-def verify_timestamp_token(tst_token_b64: str, expected_hash_hex: str) -> Dict[str, Any]:
+def verify_timestamp_token(tst_token_b64: str, expected_hash_hex: str, ca_cert_pem: Optional[str] = None) -> Dict[str, Any]:
     """
     Decodes and validates a stored RFC 3161 timestamp token against the expected record hash.
     """
@@ -181,9 +181,25 @@ def verify_timestamp_token(tst_token_b64: str, expected_hash_hex: str) -> Dict[s
             
         gen_time_utc, gen_time_ist = _format_gentime(str(tst_info['genTime']))
         cert_info = _extract_cert_info(signed_data)
-        
+        cms_verified = False
+        if ca_cert_pem:
+            import subprocess, tempfile, os
+            with tempfile.TemporaryDirectory() as td:
+                tst_p = os.path.join(td, "token.tsr")
+                ca_p = os.path.join(td, "ca.pem")
+                with open(tst_p, "wb") as f:
+                    f.write(base64.b64decode(tst_token_b64))
+                with open(ca_p, "w", encoding="utf-8") as f:
+                    f.write(ca_cert_pem)
+                proc = subprocess.run(
+                    ["openssl", "ts", "-verify", "-digest", expected_hash_hex, "-in", tst_p, "-CAfile", ca_p],
+                    capture_output=True, text=True, check=False
+                )
+                cms_verified = (proc.returncode == 0)
+
         return {
             "valid": True,
+            "cms_signature_verified": cms_verified,
             "certified_utc": gen_time_utc,
             "certified_ist": gen_time_ist,
             "serial_number": str(tst_info['serialNumber']),
