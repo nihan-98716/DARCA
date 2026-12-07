@@ -27,7 +27,7 @@ import zk_redaction
 
 
 def _build_valid_bundle(tmpdir: str, evid_bytes: bytes = b"DARCA_EVIDENCE_PAYLOAD_V1\n"):
-    priv, pub = crypto_engine.generate_keypair()
+    priv, pub = crypto_engine.generate_keypair(algo="hybrid")
     fh = hashlib.sha256(evid_bytes).hexdigest()
     r0 = crypto_engine.create_record("asset-adv-1", fh, None, "INTAKE", "custodian-1", priv)
     r1 = crypto_engine.create_record("asset-adv-1", fh, r0["record_hash"], "TRANSFER", "custodian-1", priv)
@@ -180,7 +180,7 @@ def run_adversarial_suite():
         # A09: Substitute an attacker public key in chain.json
         def a09():
             bdir, _, _, _, _ = _build_valid_bundle(os.path.join(tmpdir, "a09"))
-            _, attacker_pub = crypto_engine.generate_keypair()
+            _, attacker_pub = crypto_engine.generate_keypair(algo="hybrid")
             cpath = os.path.join(bdir, "chain.json")
             c = json.load(open(cpath))
             c["actors"]["custodian-1"]["public_key"] = crypto_engine.pubkey_to_str(attacker_pub)
@@ -219,6 +219,47 @@ def run_adversarial_suite():
             vres = zk_redaction.verify_redaction_proof(tampered_proof, red, pkg["orig_merkle_root"])
             return vres.get("status") != "VERIFIED_REDACTED", "DISCLOSURE_METADATA_MISMATCH", vres.get("message", vres.get("status"))
 
+        # A13: Strip Ed25519 signature component
+        def a13():
+            bdir, _, _, _, _ = _build_valid_bundle(os.path.join(tmpdir, "a13"))
+            cpath = os.path.join(bdir, "chain.json")
+            c = json.load(open(cpath))
+            c["records"][0].pop("signature", None)
+            json.dump(c, open(cpath, "w"))
+            out = _run_offline_json(bdir)
+            return out["status"] == "FAIL", out.get("error_code"), out.get("message")
+
+        # A14: Strip ML-DSA-65 signature component
+        def a14():
+            bdir, _, _, _, _ = _build_valid_bundle(os.path.join(tmpdir, "a14"))
+            cpath = os.path.join(bdir, "chain.json")
+            c = json.load(open(cpath))
+            c["records"][0].pop("mldsa_signature", None)
+            json.dump(c, open(cpath, "w"))
+            out = _run_offline_json(bdir)
+            return out["status"] == "FAIL", out.get("error_code"), out.get("message")
+
+        # A15: Algorithm-identifier / profile downgrade attempt
+        def a15():
+            bdir, _, _, _, _ = _build_valid_bundle(os.path.join(tmpdir, "a15"))
+            cpath = os.path.join(bdir, "chain.json")
+            c = json.load(open(cpath))
+            c["records"][0]["algo"] = "ed25519"
+            json.dump(c, open(cpath, "w"))
+            out = _run_offline_json(bdir)
+            return out["status"] == "FAIL", out.get("error_code"), out.get("message")
+
+        # A16: Cross-context signature replay (valid record from another asset_id)
+        def a16():
+            bdir, recs, _, priv, _ = _build_valid_bundle(os.path.join(tmpdir, "a16"))
+            foreign = crypto_engine.create_record("asset-OTHER-999", recs[-1]["file_content_hash"], recs[-1]["record_hash"], "ANALYSIS", "custodian-1", priv)
+            cpath = os.path.join(bdir, "chain.json")
+            c = json.load(open(cpath))
+            c["records"].append(foreign)
+            json.dump(c, open(cpath, "w"))
+            out = _run_offline_json(bdir)
+            return out["status"] == "FAIL", out.get("error_code"), out.get("message")
+
         cases = [
             ("A01", "single_byte_evidence_modification", "evidence_payload", a01),
             ("A02", "committed_event_field_modification", "custody_record", a02),
@@ -232,6 +273,10 @@ def run_adversarial_suite():
             ("A10", "checkpoint_rollback_presentation", "epoch_checkpoint", a10),
             ("A11", "timestamp_token_tampering", "rfc3161_tsa", a11),
             ("A12", "disclosure_metadata_tampering", "merkle_redaction", a12),
+            ("A13", "ed25519_signature_stripping", "offline_verifier", a13),
+            ("A14", "mldsa65_signature_stripping", "offline_verifier", a14),
+            ("A15", "algorithm_profile_downgrade", "offline_verifier", a15),
+            ("A16", "cross_context_signature_replay", "offline_verifier", a16),
         ]
         for tid, atk, tgt, fn in cases:
             record_case(tid, atk, tgt, fn)

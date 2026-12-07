@@ -28,8 +28,10 @@ jobs:
         run: python testcont/test_all_mitigations.py
       - name: Run pre-deployment hardening tests
         run: python testcont/test_predeploy_features.py
-      - name: Run adversarial custody-integrity suite (A01-A12)
+      - name: Run adversarial custody-integrity suite (A01-A16)
         run: python testcont/test_adversarial_suite.py
+      - name: Run security hardening & 500-iteration fuzzing audit
+        run: python testcont/test_security_hardening_audit.py
 
   frontend-lint-and-build:
     runs-on: ubuntu-latest

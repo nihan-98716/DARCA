@@ -405,7 +405,9 @@ def verify_record_signature(record: dict, public_key) -> bool:
     signable = _canonical_bytes(record)
     try:
         if isinstance(public_key, dict):
-            # Hybrid mode: verify BOTH Ed25519 and ML-DSA-65
+            # Hybrid mode: enforce hybrid algo profile and verify BOTH Ed25519 and ML-DSA-65
+            if record.get("algo") not in (None, "ed25519+mldsa65", "hybrid"):
+                return False
             if "signature" not in record or "mldsa_signature" not in record:
                 return False
             public_key["ed25519"].verify(bytes.fromhex(record["signature"]), signable)
@@ -445,7 +447,15 @@ def verify_chain(records: list, public_keys: dict, current_file_hash: str,
                 "status": "UNKNOWN_PROVENANCE"}
 
     prev_hash = None
+    expected_file_id = records[0].get("file_id")
     for i, r in enumerate(records):
+        # Context binding: all records in a chain must belong to the same file_id
+        if expected_file_id is not None and r.get("file_id") != expected_file_id:
+            return {
+                "valid": False, "broken_at": i, "actor_id": r["actor_id"],
+                "reason": f"file_id context mismatch at hop {i}: {r.get('file_id')} != {expected_file_id}",
+                "status": "TAMPERED"
+            }
         # Pillar 2: verify hash-chain linkage
         if r["prev_record_hash"] != prev_hash:
             return {
@@ -486,6 +496,15 @@ def verify_chain(records: list, public_keys: dict, current_file_hash: str,
                     "status": "TAMPERED",
                     "attribution_scope": ATTRIBUTION_SCOPE,
                 }
+
+        # Verify canonical record_hash integrity (after revocation check)
+        expected_rec_hash = hashlib.sha256(_canonical_bytes(r)).hexdigest()
+        if r.get("record_hash") != expected_rec_hash:
+            return {
+                "valid": False, "broken_at": i, "actor_id": r["actor_id"],
+                "reason": f"record_hash mismatch at hop {i}",
+                "status": "TAMPERED"
+            }
 
         # Pillar 1+2: Digital signature verification (Ed25519 / ML-DSA-65 / Hybrid)
         if not verify_record_signature(r, pubkey):

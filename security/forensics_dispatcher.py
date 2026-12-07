@@ -116,33 +116,43 @@ def dispatch_forensic_analysis(
         from ela import compute_ela, compute_lsb_steganography
         from frequency_forensics import compute_2d_fft_spectrum, compute_block_dct_splicing
 
-        ela_png = compute_ela(file_bytes)
-        fft_res = compute_2d_fft_spectrum(file_bytes)
-        dct_res = compute_block_dct_splicing(file_bytes, original_bytes=original_bytes)
-        lsb_res = compute_lsb_steganography(file_bytes)
+        try:
+            ela_png = compute_ela(file_bytes)
+            fft_res = compute_2d_fft_spectrum(file_bytes)
+            dct_res = compute_block_dct_splicing(file_bytes, original_bytes=original_bytes)
+            lsb_res = compute_lsb_steganography(file_bytes)
 
-        result = {
-            "format": "JPEG",
-            "dispatcher_route": "JPEG_ELA_DCT_FFT_LSB",
-            "sha256": sha256_hex,
-            "ela_applicable": True,
-            "ai_synthesis_probability": fft_res["ai_synthesis_probability"],
-            "is_ai_suspect": fft_res["is_ai_suspect"],
-            "fft_summary": fft_res["summary"],
-            "splicing_detected": dct_res["splicing_detected"],
-            "spliced_regions": dct_res["spliced_regions"],
-            "anomaly_score": dct_res["anomaly_score"],
-            "dct_summary": dct_res["summary"],
-            "calibrated_assessment": dct_res.get("calibrated_assessment"),
-            "lsb_entropy": lsb_res["lsb_entropy"],
-            "stego_suspect": lsb_res["stego_suspect"],
-            "lsb_summary": lsb_res["summary"],
-        }
-        if include_visual_b64:
-            result["ela_image_data"] = "data:image/png;base64," + base64.b64encode(ela_png).decode("ascii")
-            result["fft_image_data"] = "data:image/png;base64," + base64.b64encode(fft_res["fft_png_bytes"]).decode("ascii")
-            result["dct_image_data"] = "data:image/png;base64," + base64.b64encode(dct_res["dct_png_bytes"]).decode("ascii")
-            result["lsb_image_data"] = "data:image/png;base64," + base64.b64encode(lsb_res["lsb_png_bytes"]).decode("ascii")
+            result = {
+                "format": "JPEG",
+                "dispatcher_route": "JPEG_ELA_DCT_FFT_LSB",
+                "sha256": sha256_hex,
+                "ela_applicable": True,
+                "ai_synthesis_probability": fft_res["ai_synthesis_probability"],
+                "is_ai_suspect": fft_res["is_ai_suspect"],
+                "fft_summary": fft_res["summary"],
+                "splicing_detected": dct_res["splicing_detected"],
+                "spliced_regions": dct_res["spliced_regions"],
+                "anomaly_score": dct_res["anomaly_score"],
+                "dct_summary": dct_res["summary"],
+                "calibrated_assessment": dct_res.get("calibrated_assessment"),
+                "lsb_entropy": lsb_res["lsb_entropy"],
+                "stego_suspect": lsb_res["stego_suspect"],
+                "lsb_summary": lsb_res["summary"],
+            }
+            if include_visual_b64:
+                result["ela_image_data"] = "data:image/png;base64," + base64.b64encode(ela_png).decode("ascii")
+                result["fft_image_data"] = "data:image/png;base64," + base64.b64encode(fft_res["fft_png_bytes"]).decode("ascii")
+                result["dct_image_data"] = "data:image/png;base64," + base64.b64encode(dct_res["dct_png_bytes"]).decode("ascii")
+                result["lsb_image_data"] = "data:image/png;base64," + base64.b64encode(lsb_res["lsb_png_bytes"]).decode("ascii")
+            return result
+        except Exception as exc:
+            return {
+                "format": "JPEG",
+                "dispatcher_route": "JPEG_CORRUPT_FALLBACK",
+                "sha256": sha256_hex,
+                "ela_applicable": False,
+                "error": f"Corrupt or truncated JPEG stream: {exc}",
+            }
         return result
 
     if fmt == "PNG":

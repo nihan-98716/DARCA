@@ -1,0 +1,22 @@
+{
+  "fuzzing": {
+    "crypto_iterations": 250,
+    "crypto_false_acceptances": 0,
+    "crypto_unhandled_crashes": 0,
+    "zk_iterations": 250,
+    "zk_false_acceptances": 0,
+    "zk_unhandled_crashes": 0
+  },
+  "key_lifecycle": {
+    "initial_checkpoint_verified": true,
+    "post_replacement_checkpoint_verified": true,
+    "old_key_fingerprint_prefix": "ed25519-only",
+    "new_key_fingerprint_prefix": "ed25519-only",
+    "key_replaced_on_ephemeral_loss": false
+  },
+  "api_hardening": {
+    "jwt_alg_none_rejected_401": true,
+    "tampered_jwt_rejected_401": true,
+    "corrupt_media_handled_gracefully": true
+  }
+}

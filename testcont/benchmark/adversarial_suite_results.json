@@ -1,6 +1,6 @@
 {
-  "total_attacks": 12,
-  "detected_count": 12,
+  "total_attacks": 16,
+  "detected_count": 16,
   "missed_count": 0,
   "detection_coverage_pct": 100.0,
   "valid_baseline_checks": 10,
@@ -15,7 +15,7 @@
       "observed_outcome": "REJECT",
       "detected": true,
       "error_code": "EVIDENCE_DIGEST_MISMATCH",
-      "detection_time_ms": 145.504,
+      "detection_time_ms": 268.322,
       "detail": "Genesis evidence hash mismatch: 7b7695f716007146f504b8023de73561660129deb2ce3af89785f64712dad81e != 894f65434d5c1f418663b2cd2c18aa456d9cbed4ebd5b138aefc7b6a29991293"
     },
     {
@@ -26,7 +26,7 @@
       "observed_outcome": "REJECT",
       "detected": true,
       "error_code": "RECORD_HASH_MISMATCH",
-      "detection_time_ms": 167.863,
+      "detection_time_ms": 412.549,
       "detail": "Hop 1: canonical record_hash mismatch"
     },
     {
@@ -37,7 +37,7 @@
       "observed_outcome": "REJECT",
       "detected": true,
       "error_code": "CHAIN_DISCONTINUITY",
-      "detection_time_ms": 170.186,
+      "detection_time_ms": 432.248,
       "detail": "Hop 1: prev_record_hash mismatch"
     },
     {
@@ -48,7 +48,7 @@
       "observed_outcome": "REJECT",
       "detected": true,
       "error_code": "CHAIN_DISCONTINUITY",
-      "detection_time_ms": 186.722,
+      "detection_time_ms": 456.56,
       "detail": "Hop 1: prev_record_hash mismatch"
     },
     {
@@ -59,7 +59,7 @@
       "observed_outcome": "REJECT",
       "detected": true,
       "error_code": "EVIDENCE_DIGEST_MISMATCH",
-      "detection_time_ms": 157.98,
+      "detection_time_ms": 335.248,
       "detail": "Genesis evidence hash mismatch: 34c98b65344c7f1767a0aaf4a9f6677ee0457675e8491db94ec457737e260728 != 894f65434d5c1f418663b2cd2c18aa456d9cbed4ebd5b138aefc7b6a29991293"
     },
     {
@@ -70,7 +70,7 @@
       "observed_outcome": "REJECT",
       "detected": true,
       "error_code": "MERKLE_ROOT_MISMATCH",
-      "detection_time_ms": 0.136,
+      "detection_time_ms": 0.286,
       "detail": "TAMPERED"
     },
     {
@@ -81,7 +81,7 @@
       "observed_outcome": "REJECT",
       "detected": true,
       "error_code": "MERKLE_PROOF_INVALID",
-      "detection_time_ms": 0.08,
+      "detection_time_ms": 0.142,
       "detail": "TAMPERED"
     },
     {
@@ -92,7 +92,7 @@
       "observed_outcome": "REJECT",
       "detected": true,
       "error_code": "CHECKPOINT_SIGNATURE_INVALID",
-      "detection_time_ms": 28.885,
+      "detection_time_ms": 27.769,
       "detail": "Invalid checkpoint signature: "
     },
     {
@@ -103,7 +103,7 @@
       "observed_outcome": "REJECT",
       "detected": true,
       "error_code": "SIGNATURE_INVALID",
-      "detection_time_ms": 230.917,
+      "detection_time_ms": 324.233,
       "detail": "Hop 0: signature verification failed (InvalidSignature)"
     },
     {
@@ -114,7 +114,7 @@
       "observed_outcome": "REJECT",
       "detected": true,
       "error_code": "CHECKPOINT_ROLLBACK_DETECTED",
-      "detection_time_ms": 24.61,
+      "detection_time_ms": 29.752,
       "detail": "ROLLBACK ATTACK DETECTED: Database has 2 record(s), but signed Epoch 2 checkpoint requires at least 4 record(s)."
     },
     {
@@ -125,7 +125,7 @@
       "observed_outcome": "REJECT",
       "detected": true,
       "error_code": "TSA_TOKEN_INVALID",
-      "detection_time_ms": 0.213,
+      "detection_time_ms": 0.364,
       "detail": "Malformed/tampered RFC 3161 TST rejected"
     },
     {
@@ -136,8 +136,52 @@
       "observed_outcome": "REJECT",
       "detected": true,
       "error_code": "DISCLOSURE_METADATA_MISMATCH",
-      "detection_time_ms": 0.1,
+      "detection_time_ms": 0.177,
       "detail": "TAMPERED"
+    },
+    {
+      "test_id": "A13",
+      "attack": "ed25519_signature_stripping",
+      "target": "offline_verifier",
+      "expected_outcome": "REJECT",
+      "observed_outcome": "REJECT",
+      "detected": true,
+      "error_code": "SIGNATURE_STRIPPED",
+      "detection_time_ms": 350.481,
+      "detail": "Hop 0: missing Ed25519 or ML-DSA-65 signature component"
+    },
+    {
+      "test_id": "A14",
+      "attack": "mldsa65_signature_stripping",
+      "target": "offline_verifier",
+      "expected_outcome": "REJECT",
+      "observed_outcome": "REJECT",
+      "detected": true,
+      "error_code": "SIGNATURE_STRIPPED",
+      "detection_time_ms": 384.062,
+      "detail": "Hop 0: missing Ed25519 or ML-DSA-65 signature component"
+    },
+    {
+      "test_id": "A15",
+      "attack": "algorithm_profile_downgrade",
+      "target": "offline_verifier",
+      "expected_outcome": "REJECT",
+      "observed_outcome": "REJECT",
+      "detected": true,
+      "error_code": "ALGO_DOWNGRADE_DETECTED",
+      "detection_time_ms": 386.387,
+      "detail": "Hop 0: unexpected algo 'ed25519' for hybrid key"
+    },
+    {
+      "test_id": "A16",
+      "attack": "cross_context_signature_replay",
+      "target": "offline_verifier",
+      "expected_outcome": "REJECT",
+      "observed_outcome": "REJECT",
+      "detected": true,
+      "error_code": "CONTEXT_REPLAY_MISMATCH",
+      "detection_time_ms": 406.113,
+      "detail": "Hop 3: file_id mismatch"
     }
   ]
 }

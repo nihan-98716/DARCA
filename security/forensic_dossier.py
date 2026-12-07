@@ -255,7 +255,10 @@ def verify_bundle(base_dir: str) -> dict:
         pass
 
     prev_hash = None
+    expected_file_id = records[0].get("file_id")
     for idx, rec in enumerate(records):
+        if expected_file_id is not None and rec.get("file_id") != expected_file_id:
+            return {"status": "FAIL", "error_code": "CONTEXT_REPLAY_MISMATCH", "message": f"Hop {idx}: file_id mismatch"}
         if rec.get("prev_record_hash") != prev_hash:
             return {"status": "FAIL", "error_code": "CHAIN_DISCONTINUITY", "message": f"Hop {idx}: prev_record_hash mismatch"}
 
@@ -285,6 +288,10 @@ def verify_bundle(base_dir: str) -> dict:
                 except (json.JSONDecodeError, TypeError):
                     pub_obj = None
                 if isinstance(pub_obj, dict) and "ed25519" in pub_obj:
+                    if rec.get("algo") not in (None, "ed25519+mldsa65", "hybrid"):
+                        return {"status": "FAIL", "error_code": "ALGO_DOWNGRADE_DETECTED", "message": f"Hop {idx}: unexpected algo '{rec.get('algo')}' for hybrid key"}
+                    if not rec.get("signature") or not rec.get("mldsa_signature"):
+                        return {"status": "FAIL", "error_code": "SIGNATURE_STRIPPED", "message": f"Hop {idx}: missing Ed25519 or ML-DSA-65 signature component"}
                     Ed25519PublicKey.from_public_bytes(bytes.fromhex(pub_obj["ed25519"])).verify(
                         bytes.fromhex(rec["signature"]), signable
                     )
