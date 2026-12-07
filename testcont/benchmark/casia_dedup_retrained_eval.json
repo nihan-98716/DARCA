@@ -1,0 +1,13 @@
+{
+  "train_casia2_dedup_n": 10341,
+  "val_casia2_dedup_n": 1148,
+  "excluded_overlap_from_train": 1125,
+  "test_casia1_unseen_n": 1721,
+  "roc_auc": 0.7016,
+  "pr_auc": 0.7615,
+  "tau_0_75": {
+    "precision": 0.7812,
+    "recall": 0.4343,
+    "fpr": 0.14
+  }
+}
