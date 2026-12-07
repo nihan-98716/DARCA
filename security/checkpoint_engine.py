@@ -119,7 +119,7 @@ def _ensure_audit_authority_mldsa_keys(checkpoint_dir: str):
 
     if os.path.exists(priv_path) and os.path.exists(pub_path):
         with open(priv_path, "r", encoding="utf-8") as f:
-            priv = mldsa.MLDSA65PrivateKey.from_private_bytes(bytes.fromhex(f.read().strip()))
+            priv = mldsa.MLDSA65PrivateKey.from_seed_bytes(bytes.fromhex(f.read().strip()))
         with open(pub_path, "r", encoding="utf-8") as f:
             pub = mldsa.MLDSA65PublicKey.from_public_bytes(bytes.fromhex(f.read().strip()))
         return priv, pub
@@ -224,17 +224,23 @@ def create_checkpoint(
         except Exception:
             pass
 
+    ml_priv, ml_pub = _ensure_audit_authority_mldsa_keys(checkpoint_dir)
+    ml_pub_sha256 = hashlib.sha256(
+        ml_pub.public_bytes(serialization.Encoding.Raw, serialization.PublicFormat.Raw)
+    ).hexdigest() if hasattr(ml_pub, "public_bytes") else ""
     checkpoint = {
         "checkpoint_version": "1.0",
         "epoch": next_epoch,
         "record_count": record_count,
         "latest_record_hash": latest_record_hash,
         "merkle_root": merkle_root,
-        "state_digest": state_digest,
         "timestamp_utc": timestamp_utc,
+        "state_digest": state_digest,
         "audit_signer_id": audit_signer_id,
         "signer_mode": signer_mode,
         "signature": signature_hex,
+        "mldsa_signature": ml_priv.sign(state_digest.encode("utf-8")).hex(),
+        "authority_pubkey_sha256": ml_pub_sha256,
         "rfc3161_token_b64": rfc3161_token_b64,
     }
 

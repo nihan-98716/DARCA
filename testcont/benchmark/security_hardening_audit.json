@@ -10,9 +10,9 @@
   "key_lifecycle": {
     "initial_checkpoint_verified": true,
     "post_replacement_checkpoint_verified": true,
-    "old_key_fingerprint_prefix": "ed25519-only",
-    "new_key_fingerprint_prefix": "ed25519-only",
-    "key_replaced_on_ephemeral_loss": false
+    "old_key_fingerprint_prefix": "ea482b31e85cdb25",
+    "new_key_fingerprint_prefix": "f432c701691968dd",
+    "key_replaced_on_ephemeral_loss": true
   },
   "api_hardening": {
     "jwt_alg_none_rejected_401": true,

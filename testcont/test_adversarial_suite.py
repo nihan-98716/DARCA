@@ -261,22 +261,22 @@ def run_adversarial_suite():
             return out["status"] == "FAIL", out.get("error_code"), out.get("message")
 
         cases = [
-            ("A01", "single_byte_evidence_modification", "evidence_payload", a01),
-            ("A02", "committed_event_field_modification", "custody_record", a02),
-            ("A03", "custody_event_deletion", "hash_chain", a03),
-            ("A04", "custody_event_reordering", "hash_chain", a04),
-            ("A05", "evidence_object_replacement", "evidence_payload", a05),
-            ("A06", "merkle_leaf_modification", "merkle_redaction", a06),
-            ("A07", "merkle_proof_tampering", "merkle_redaction", a07),
-            ("A08", "checkpoint_signature_tampering", "epoch_checkpoint", a08),
-            ("A09", "public_key_substitution", "offline_verifier", a09),
-            ("A10", "checkpoint_rollback_presentation", "epoch_checkpoint", a10),
-            ("A11", "timestamp_token_tampering", "rfc3161_tsa", a11),
-            ("A12", "disclosure_metadata_tampering", "merkle_redaction", a12),
-            ("A13", "ed25519_signature_stripping", "offline_verifier", a13),
-            ("A14", "mldsa65_signature_stripping", "offline_verifier", a14),
-            ("A15", "algorithm_profile_downgrade", "offline_verifier", a15),
-            ("A16", "cross_context_signature_replay", "offline_verifier", a16),
+            ("T01", "single_byte_evidence_modification", "evidence_payload", a01),
+            ("T02", "committed_event_field_modification", "custody_record", a02),
+            ("T03", "custody_event_deletion", "hash_chain", a03),
+            ("T04", "custody_event_reordering", "hash_chain", a04),
+            ("T05", "evidence_object_replacement", "evidence_payload", a05),
+            ("T06", "merkle_leaf_modification", "merkle_redaction", a06),
+            ("T07", "merkle_proof_tampering", "merkle_redaction", a07),
+            ("T08", "checkpoint_signature_tampering", "epoch_checkpoint", a08),
+            ("T09", "public_key_substitution", "offline_verifier", a09),
+            ("T10", "checkpoint_rollback_presentation", "epoch_checkpoint", a10),
+            ("T11", "timestamp_token_tampering", "rfc3161_tsa", a11),
+            ("T12", "disclosure_metadata_tampering", "merkle_redaction", a12),
+            ("T13", "ed25519_signature_stripping", "offline_verifier", a13),
+            ("T14", "mldsa65_signature_stripping", "offline_verifier", a14),
+            ("T15", "algorithm_profile_downgrade", "offline_verifier", a15),
+            ("T16", "cross_context_signature_replay", "offline_verifier", a16),
         ]
         for tid, atk, tgt, fn in cases:
             record_case(tid, atk, tgt, fn)
