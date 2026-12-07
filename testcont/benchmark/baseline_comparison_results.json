@@ -1,0 +1,16 @@
+{
+  "baseline_event_mean_ms": 0.014,
+  "baseline_event_median_ms": 0.011,
+  "darca_event_mean_ms": 1.472,
+  "darca_event_median_ms": 1.295,
+  "baseline_event_bytes": 293,
+  "darca_event_bytes": 7123,
+  "baseline_checkpoint_100_mean_ms": 1.342,
+  "baseline_checkpoint_100_median_ms": 1.264,
+  "darca_checkpoint_100_mean_ms": 5.089,
+  "darca_checkpoint_100_median_ms": 4.975,
+  "baseline_verify_100_mean_ms": 1.044,
+  "baseline_verify_100_median_ms": 1.03,
+  "darca_verify_100_mean_ms": 57.897,
+  "darca_verify_100_median_ms": 57.087
+}

@@ -411,6 +411,25 @@ A16 & Cross-context signature replay (\texttt{file\_id} mismatch) & \texttt{veri
 \end{tabular}
 \end{table}
 
+\subsection{Comparison Against a Conventional Custody Baseline}
+To quantify DARCA's cryptographic overhead fairly under identical hardware, Python 3.11 runtime, and 4 KiB evidence payloads (\texttt{benchmark\_baseline\_custody.py}, \texttt{baseline\_comparison\_results.json}), we compared DARCA against a minimal SHA-256 hash-chain and Merkle-checkpoint baseline lacking asymmetric signatures, selective disclosure, and offline verification bundles (Table~\ref{tab:baseline}). Both designs detect payload and chain-hash breaks; the baseline is faster and smaller per record ($0.011\text{ ms}$ vs.\ $1.295\text{ ms}$ median; $293\text{ B}$ vs.\ $7{,}123\text{ B}$), whereas DARCA trades this modest overhead for per-event hybrid Ed25519 + ML-DSA-65 signer attribution, stripping/downgrade resistance, and independent offline verification.
+
+\begin{table}[htbp]
+\centering
+\caption{Fair Baseline Comparison (Identical Inputs, Python 3.11 / x86\_64; 50 Event Trials, 20 Checkpoint/Verify Trials at $N=100$ Hops).}
+\label{tab:baseline}
+\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+\textbf{System} & \textbf{Event (ms)} & \textbf{Event Size} & \textbf{Checkpoint (ms)} & \textbf{100-Hop Verify (ms)} \\
+\midrule
+SHA-256 Hash-Chain Baseline & 0.011 (0.014) & 293 B & 1.264 (1.342) & 1.030 (1.044) \\
+\textbf{DARCA (Hybrid PQC)} & \textbf{1.295 (1.472)} & \textbf{7,123 B} & \textbf{4.975 (5.089)} & \textbf{57.087 (57.897)} \\
+\bottomrule
+\multicolumn{5}{l}{\footnotesize Medians reported first with means in parentheses. Baseline lacks hybrid PQC attribution, Merkle redaction, and offline bundle.} \\
+\end{tabular}
+\end{table}
+
 \subsection{Qualitative System Capability Map}
 Table~\ref{tab:sota} presents a qualitative capability map of DARCA alongside representative custody ledgers and image-forensic tools (not a comparative performance evaluation; ``Not reported'' denotes capabilities outside the cited paper's scope). DARCA's image-forensic component is designed as an integrated custody-intake triage mechanism, and no direct head-to-head comparison with specialized detectors is claimed.
 
@@ -448,7 +467,7 @@ Several limitations affect the scope of the present implementation and the inter
     \item \textbf{External TSA Classical PKI:} While custody events and epoch checkpoints use hybrid Ed25519/P-256 + ML-DSA-65 signatures, external RFC 3161 TSA tokens still rely on classical X.509 PKI until public TSAs adopt post-quantum certificates.
     \item \textbf{Multi-Year Retention Renewal and Availability:} S3 Object Lock \texttt{COMPLIANCE} is configured for 365 days and automated retention-extension testing remains future work. Object Lock protects object-version integrity, whereas availability remains exposed to KMS key disabling until cross-account key replication is deployed.
     \item \textbf{Prevalence and Low-Payload Sensitivity:} At low real-world tampering prevalence (e.g., $\le 1\%$), even $0.13\%$ FPR produces substantial false-positive fractions, and LSB detection drops to $70.67\%$ at $0.10\text{ bpp}$.
-    \item \textbf{Dataset Domain Shift:} CASIA v2.0 masks derive from community annotations, and $80\%$ of Columbia was seen during training (making $N=73$ the true held-out split).
+    \item \textbf{Dataset Domain Shift:} CASIA v2.0 masks derive from community annotations, cross-version duplicate independence between CASIA v1.0 and v2.0 was not independently established via local perceptual-hash auditing because raw CASIA image archives are external, and $80\%$ of Columbia was seen during training (making $N=73$ the true held-out split).
     \item \textbf{Cloud CPU vs.\ Local GPU Scope:} \texttt{ConvNeXtMaskNet} runs on CPU via FP32 ONNX Runtime ($418.45\text{ ms}$ median 4-view TTA), whereas \texttt{SRNetBoss} steganalysis remains a local GPU evaluation requiring GPU-enabled instances for production deployment.
     \item \textbf{Human Expert Authority:} DARCA provides decision-support triage only and never replaces qualified forensic examiner judgment or judicial admissibility review.
 \end{enumerate}
@@ -468,7 +487,7 @@ DARCA combines hybrid signatures for custody events and epoch checkpoints with i
 The authors declare that they have no known competing financial interests or personal relationships that could have appeared to influence the work reported in this paper.
 
 \section*{Data Availability}
-Public datasets (CASIA v1.0/v2.0, Columbia Uncompressed, BOSSbase 1.01) are available from their respective archives. All DARCA source code, evaluation scripts, model training configurations (\texttt{docs/model\_training\_config.md}), cryptographic test vectors, raw paired signing trials (\texttt{paired\_signing\_raw\_trials.json}), adversarial integrity results (\texttt{adversarial\_suite\_results.json}), offline verifier (\texttt{verify\_offline.py}), and prediction JSON outputs (\texttt{table1\_clean\_results.json}, \texttt{canonical\_table3\_fig6.json}, \texttt{phase4\_stress\_results.json}, \texttt{phase5\_phase6\_results.json}) with reproduction instructions are publicly available at \url{https://github.com/nihan-98716/DARCA}.
+Public datasets (CASIA v1.0/v2.0, Columbia Uncompressed, BOSSbase 1.01) are available from their respective archives. All DARCA source code, evaluation scripts, model training configurations (\texttt{docs/model\_training\_config.md}), cryptographic test vectors, raw paired signing trials (\texttt{paired\_signing\_raw\_trials.json}), adversarial integrity results (\texttt{adversarial\_suite\_results.json}), security hardening audit (\texttt{security\_hardening\_audit.json}), ONNX CPU benchmark (\texttt{onnx\_cpu\_bench.json}), baseline comparison (\texttt{baseline\_comparison\_results.json}), offline verifier (\texttt{verify\_offline.py}), and prediction JSON outputs (\texttt{table1\_clean\_results.json}, \texttt{canonical\_table3\_fig6.json}, \texttt{phase4\_stress\_results.json}, \texttt{phase5\_phase6\_results.json}) with reproduction instructions are publicly available at \url{https://github.com/nihan-98716/DARCA}.
 
 \section*{Declaration of Generative AI and AI-Assisted Technologies}
 During the preparation of this work, the authors used AI-assisted coding and editorial tools to format LaTeX tables and refine manuscript prose. After using these tools, the authors reviewed and edited the content as needed and take full responsibility for the content of the published article.
