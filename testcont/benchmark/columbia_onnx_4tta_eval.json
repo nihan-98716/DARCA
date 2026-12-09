@@ -1,0 +1,28 @@
+{
+  "model": "security/convnext_masknet.onnx",
+  "protocol": "4-view TTA (256x256 FP32)",
+  "n": 363,
+  "authentic_n": 183,
+  "spliced_n": 180,
+  "roc_auc": 0.6987,
+  "roc_auc_ci95": [
+    0.6397,
+    0.7495
+  ],
+  "pr_auc": 0.6042,
+  "pr_auc_ci95": [
+    0.5374,
+    0.6813
+  ],
+  "tau_0_75": {
+    "precision": 0.6176,
+    "recall": 0.35,
+    "fpr": 0.2131,
+    "tp": 63,
+    "fp": 39,
+    "fn": 117,
+    "tn": 144
+  },
+  "tpr_at_1pct_fpr": 0.0,
+  "tpr_at_5pct_fpr": 0.0444
+}
