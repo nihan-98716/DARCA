@@ -1,6 +1,6 @@
 # DARCA — Digital Artifact & Records Custody Architecture
 
-[![DARCA CI/CD Pipeline](https://github.com/nihan-98716/DARCA/actions/workflows/ci.yml/badge.svg)](https://github.com/nihan-98716/DARCA/actions/workflows/ci.yml)
+
 
 **DARCA** is a cloud-native digital evidence custody, provenance, and pre-intake forensic triage architecture designed to support selected practices in **ISO/IEC 27037:2012**, **Federal Rules of Evidence (FRE) 902(13)–(14)**, and **FRE 702**.
 
